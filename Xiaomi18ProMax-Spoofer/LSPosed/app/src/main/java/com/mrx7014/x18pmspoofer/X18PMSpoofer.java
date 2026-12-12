@@ -18,10 +18,11 @@ package com.mrx7014.x18pmspoofer;
 import android.os.Build;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,8 @@ public class X18PMSpoofer implements IXposedHookLoadPackage {
     private static final String DEVICE_NAME = "Xiaomi 18 Pro Max";
     private static final Map<String, String> PROPS = new HashMap<>();
     private static final Map<String, File> FAKE_FILES = new ConcurrentHashMap<>();
+    private static final ThreadLocal<Boolean> BYPASS = new ThreadLocal<>();
+    private static File cacheDir;
     private static boolean hooked;
 
     static {
@@ -192,24 +195,11 @@ public class X18PMSpoofer implements IXposedHookLoadPackage {
             XposedBridge.log(TAG + "Failed to hook BluetoothAdapter.getName: " + t);
         }
 
-        // build.prop read as a plain file: hand out a copy with the profile's values
+        // build.prop opened as a file (java.io, RandomAccessFile, NIO) or via getprop/cat in a child process
         if (lpparam.appInfo != null && lpparam.appInfo.dataDir != null) {
-            final File cacheDir = new File(lpparam.appInfo.dataDir, "cache/.spoofer");
-            try {
-                XposedHelpers.findAndHookConstructor(FileInputStream.class, File.class, new XC_MethodHook() {
-                    @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
-                        File file = (File) param.args[0];
-                        if (file == null) return;
-                        String path = file.getPath();
-                        if (!path.endsWith("build.prop") && !path.endsWith("default.prop")) return;
-                        File fake = fakeProps(file, cacheDir);
-                        if (fake != null) param.args[0] = fake;
-                    }
-                });
-            } catch (Throwable t) {
-                XposedBridge.log(TAG + "Failed to hook FileInputStream: " + t);
-            }
+            cacheDir = new File(lpparam.appInfo.dataDir, "cache/.spoofer");
+            hookFiles(lpparam.classLoader);
+            hookProcesses();
         }
     }
 
@@ -218,28 +208,142 @@ public class X18PMSpoofer implements IXposedHookLoadPackage {
         return PROPS.get((String) param.args[0]);
     }
 
-    // ponytail: java.io only; NIO, native fopen and `getprop` via Runtime.exec still see the real files
-    private static File fakeProps(File real, File cacheDir) {
+    private static void hookFiles(ClassLoader cl) {
+        try { // FileInputStream, FileReader, RandomAccessFile all open through IoBridge
+            XposedBridge.hookAllMethods(XposedHelpers.findClass("libcore.io.IoBridge", cl), "open", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (param.args.length == 0 || !(param.args[0] instanceof String)) return;
+                    String fake = fakePath((String) param.args[0]);
+                    if (fake != null) param.args[0] = fake;
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Failed to hook IoBridge.open: " + t);
+        }
+        try { // java.nio.file.Files
+            XposedBridge.hookAllMethods(XposedHelpers.findClass("sun.nio.fs.UnixNativeDispatcher", cl), "open",
+                    new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (param.args.length == 0 || !(param.args[0] instanceof Path)) return;
+                    Path path = (Path) param.args[0];
+                    String fake = fakePath(path.toString());
+                    if (fake != null) param.args[0] = path.getFileSystem().getPath(fake);
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Failed to hook UnixNativeDispatcher.open: " + t);
+        }
+    }
+
+    private static void hookProcesses() {
+        try { // Runtime.exec ends up in ProcessBuilder.start too
+            XposedHelpers.findAndHookMethod(ProcessBuilder.class, "start", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    ProcessBuilder pb = (ProcessBuilder) param.thisObject;
+                    List<String> cmd = rewrite(pb.command());
+                    if (cmd != null) pb.command(cmd);
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Failed to hook ProcessBuilder.start: " + t);
+        }
+    }
+
+    // `getprop <key>`, `getprop`, `cat <...build.prop>`, run directly or as `sh -c "<one command>"`.
+    // ponytail: pipelines and other shell syntax are left alone; native getprop calls are out of reach
+    static List<String> rewrite(List<String> cmd) {
+        List<String> args = cmd;
+        if (cmd.size() == 3 && cmd.get(0).endsWith("sh") && "-c".equals(cmd.get(1))) {
+            String line = cmd.get(2).trim();
+            if (line.isEmpty() || line.matches(".*[|;&<>`$()].*")) return null;
+            args = Arrays.asList(line.split("\\s+"));
+        }
+        if (args.isEmpty()) return null;
+        String exe = args.get(0).substring(args.get(0).lastIndexOf('/') + 1);
+        if (exe.equals("getprop") && args.size() == 2) {
+            String value = PROPS.get(args.get(1));
+            return value == null ? null : Arrays.asList("/system/bin/echo", value);
+        }
+        if (exe.equals("getprop") && args.size() == 1) {
+            File script = sedScript();
+            return script == null ? null
+                    : Arrays.asList("/system/bin/sh", "-c", "/system/bin/getprop | /system/bin/sed -f " + script.getPath());
+        }
+        if (exe.equals("cat")) {
+            List<String> out = new ArrayList<>(args);
+            boolean changed = false;
+            for (int i = 1; i < out.size(); i++) {
+                String fake = fakePath(out.get(i));
+                if (fake != null) {
+                    out.set(i, fake);
+                    changed = true;
+                }
+            }
+            return changed ? out : null;
+        }
+        return null;
+    }
+
+    private static String fakePath(String path) {
+        if (path == null || cacheDir == null || BYPASS.get() != null) return null;
+        if (!path.endsWith("build.prop") && !path.endsWith("default.prop")) return null;
+        File fake = fakeProps(new File(path));
+        return fake == null ? null : fake.getPath();
+    }
+
+    private static File fakeProps(File real) {
         File cached = FAKE_FILES.get(real.getPath());
         if (cached != null) return cached;
+        BYPASS.set(true); // our own reads/writes must not be redirected
         try {
             List<String> lines = new ArrayList<>();
-            // NIO read: does not go through the FileInputStream hook
             for (String line : Files.readAllLines(real.toPath(), StandardCharsets.UTF_8)) {
                 int eq = line.indexOf('=');
                 String value = eq > 0 && !line.startsWith("#") ? PROPS.get(line.substring(0, eq).trim()) : null;
                 lines.add(value != null ? line.substring(0, eq + 1) + value : line);
             }
-            cacheDir.mkdirs();
             // ".spoof" suffix: the copy itself must not match the build.prop check
-            File fake = new File(cacheDir, real.getPath().replace('/', '_') + ".spoof");
-            Files.write(fake.toPath(), lines, StandardCharsets.UTF_8);
+            File fake = write(real.getPath().replace('/', '_') + ".spoof", lines);
             FAKE_FILES.put(real.getPath(), fake);
             return fake;
         } catch (Throwable t) {
             XposedBridge.log(TAG + "Cannot fake " + real + ": " + t);
             return null;
+        } finally {
+            BYPASS.set(null);
         }
+    }
+
+    // sed script turning `getprop` output lines "[key]: [real]" into "[key]: [spoofed]"
+    private static File sedScript() {
+        File cached = FAKE_FILES.get("getprop.sed");
+        if (cached != null) return cached;
+        BYPASS.set(true);
+        try {
+            List<String> lines = new ArrayList<>();
+            for (Map.Entry<String, String> e : PROPS.entrySet()) {
+                String value = e.getValue().replace("\\", "\\\\").replace("|", "\\|").replace("&", "\\&");
+                lines.add("s|^\\[" + e.getKey().replace(".", "\\.") + "\\]: \\[.*\\]$|[" + e.getKey() + "]: [" + value + "]|");
+            }
+            File script = write("getprop.sed", lines);
+            FAKE_FILES.put("getprop.sed", script);
+            return script;
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Cannot write getprop.sed: " + t);
+            return null;
+        } finally {
+            BYPASS.set(null);
+        }
+    }
+
+    private static File write(String name, List<String> lines) throws java.io.IOException {
+        cacheDir.mkdirs();
+        File file = new File(cacheDir, name);
+        Files.write(file.toPath(), lines, StandardCharsets.UTF_8);
+        return file;
     }
 
     private static void set(Class<?> clazz, String field, String prop) {
