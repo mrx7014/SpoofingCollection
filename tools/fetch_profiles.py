@@ -66,7 +66,7 @@ def runtime(p):
 
 KEEP = re.compile(r"^ro\.(product\.((system|system_ext|product|vendor|odm)\.)?(brand|device|manufacturer|model|name|marketname|cert)"
                   r"|product\.\w+_for_attestation|product\.mod_device|product\.board|board\.platform|soc\.(manufacturer|model)"
-                  r"|build\.(fingerprint|id|display\.id|version\.incremental|version\.security_patch|tags|type|PDA|changelist)"
+                  r"|build\.(fingerprint|id|display\.id|version\.incremental|version\.security_patch|tags|type|PDA|changelist|date|date\.utc|user|host|description|flavor|product)"
                   r"|(system|system_ext|product|vendor|odm|bootimage)\.build\.fingerprint"
                   r"|mi\.os\.version\.(name|code|incremental)|vendor\.oplus\.market\.(name|enname))$")
 

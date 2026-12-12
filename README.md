@@ -89,9 +89,10 @@ python3 tools/fetch_profiles.py /tmp/dump-cache devices.json && python3 tools/ge
 
 What goes where:
 - **Magisk** (system-wide, also visible to native code): only identity props — `ro.product.*` (system/system_ext/product), `marketname`, `cert`, `mod_device`, `*_for_attestation`. Vendor/odm, board and build/fingerprint props stay real, because HALs and OTA rely on them.
-- **LSPosed** (only in the apps you scope): everything in the profile — `Build.*` fields including `FINGERPRINT`, `BOARD`, `SOC_*`, `VERSION.INCREMENTAL`/`SECURITY_PATCH`, and every prop through `SystemProperties.get`. Don't scope Google Play Services: a foreign fingerprint there conflicts with Play Integrity fixes.
+- **LSPosed** (only in the apps you scope): everything in the profile — `Build.*` fields including `FINGERPRINT`, `BOARD`, `HARDWARE`, `BOOTLOADER`, `USER`/`HOST`/`TIME`, `SOC_*`, `VERSION.INCREMENTAL`/`SECURITY_PATCH`; every prop through `SystemProperties.get/getInt/getLong`; the device and Bluetooth name (`Settings` `device_name`/`bluetooth_name`, `BluetoothAdapter.getName()`, default: marketname or title, override with `device_name` in `devices.json`); and `build.prop`/`default.prop` opened through `FileInputStream`, which get a copy with the profile's values. Don't scope Google Play Services: a foreign fingerprint there conflicts with Play Integrity fixes.
+- **Derived** (no dump has them, they come from the bootloader): `ro.hardware` (`qcom` on Qualcomm, codename on Pixel) and `ro.bootloader` (AP version on Samsung, `unknown` on Qualcomm OEMs).
 
-Not spoofable by props: hardware key attestation, GPU (`GL_RENDERER`), `/proc/cpuinfo`, screen, sensors, `Build.VERSION.SDK_INT`.
+Still visible: native `__system_property_get` / `getprop` for non-identity props, `build.prop` read via NIO or native code, and — not spoofable by props at all — hardware key attestation, GPU (`GL_RENDERER`), `/proc/cpuinfo`, screen, sensors, `Build.VERSION.SDK_INT`.
 
 ## Requirements
 - Rooted Android device with **Magisk**

@@ -17,11 +17,19 @@ package com.mrx7014.x17tspoofer;
 
 import android.os.Build;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XC_MethodReplacement;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
@@ -31,7 +39,10 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage;
 public class X17TSpoofer implements IXposedHookLoadPackage {
 
     private static final String TAG = "x17tspoofer: ";
+    private static final String DEVICE_NAME = "Xiaomi 17T";
     private static final Map<String, String> PROPS = new HashMap<>();
+    private static final Map<String, File> FAKE_FILES = new ConcurrentHashMap<>();
+    private static boolean hooked;
 
     static {
         PROPS.put("ro.product.brand", "Xiaomi");
@@ -74,6 +85,9 @@ public class X17TSpoofer implements IXposedHookLoadPackage {
 
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) throws Throwable {
+        // Called again for every package loaded into the process: hooks once per process.
+        if (hooked) return;
+        hooked = true;
         XposedBridge.log(TAG + "Hooking into: " + lpparam.packageName);
 
         set(Build.class, "MANUFACTURER", "ro.product.manufacturer");
@@ -82,18 +96,105 @@ public class X17TSpoofer implements IXposedHookLoadPackage {
         set(Build.class, "DEVICE", "ro.product.device");
         set(Build.class, "PRODUCT", "ro.product.name");
 
+        // SystemProperties.get / getInt / getLong from Java
         try {
-            XposedBridge.hookAllMethods(XposedHelpers.findClass("android.os.SystemProperties", lpparam.classLoader),
-                    "get", new XC_MethodHook() {
+            Class<?> sp = XposedHelpers.findClass("android.os.SystemProperties", lpparam.classLoader);
+            XposedBridge.hookAllMethods(sp, "get", new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
-                    if (param.args.length == 0 || !(param.args[0] instanceof String)) return;
-                    String value = PROPS.get((String) param.args[0]);
+                    String value = prop(param);
                     if (value != null) param.setResult(value);
                 }
             });
+            XC_MethodHook number = new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    String value = prop(param);
+                    if (value == null) return;
+                    try {
+                        boolean isLong = param.method.getName().equals("getLong");
+                        param.setResult(isLong ? (Object) Long.parseLong(value) : (Object) Integer.parseInt(value));
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            };
+            XposedBridge.hookAllMethods(sp, "getInt", number);
+            XposedBridge.hookAllMethods(sp, "getLong", number);
         } catch (Throwable t) {
             XposedBridge.log(TAG + "Failed to hook SystemProperties: " + t);
+        }
+
+        // Device / Bluetooth name the user sees in Settings (Settings.*.getString -> getStringForUser)
+        XC_MethodHook settingsName = new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                if (param.args.length < 2) return;
+                Object key = param.args[1];
+                if ("device_name".equals(key) || "bluetooth_name".equals(key)) param.setResult(DEVICE_NAME);
+            }
+        };
+        for (String table : new String[] {"Global", "Secure", "System"}) {
+            try {
+                XposedBridge.hookAllMethods(XposedHelpers.findClass("android.provider.Settings$" + table,
+                        lpparam.classLoader), "getStringForUser", settingsName);
+            } catch (Throwable t) {
+                XposedBridge.log(TAG + "Failed to hook Settings." + table + ": " + t);
+            }
+        }
+        try {
+            XposedHelpers.findAndHookMethod("android.bluetooth.BluetoothAdapter", lpparam.classLoader, "getName",
+                    XC_MethodReplacement.returnConstant(DEVICE_NAME));
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Failed to hook BluetoothAdapter.getName: " + t);
+        }
+
+        // build.prop read as a plain file: hand out a copy with the profile's values
+        if (lpparam.appInfo != null && lpparam.appInfo.dataDir != null) {
+            final File cacheDir = new File(lpparam.appInfo.dataDir, "cache/.spoofer");
+            try {
+                XposedHelpers.findAndHookConstructor(FileInputStream.class, File.class, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        File file = (File) param.args[0];
+                        if (file == null) return;
+                        String path = file.getPath();
+                        if (!path.endsWith("build.prop") && !path.endsWith("default.prop")) return;
+                        File fake = fakeProps(file, cacheDir);
+                        if (fake != null) param.args[0] = fake;
+                    }
+                });
+            } catch (Throwable t) {
+                XposedBridge.log(TAG + "Failed to hook FileInputStream: " + t);
+            }
+        }
+    }
+
+    private static String prop(XC_MethodHook.MethodHookParam param) {
+        if (param.args.length == 0 || !(param.args[0] instanceof String)) return null;
+        return PROPS.get((String) param.args[0]);
+    }
+
+    // ponytail: java.io only; NIO, native fopen and `getprop` via Runtime.exec still see the real files
+    private static File fakeProps(File real, File cacheDir) {
+        File cached = FAKE_FILES.get(real.getPath());
+        if (cached != null) return cached;
+        try {
+            List<String> lines = new ArrayList<>();
+            // NIO read: does not go through the FileInputStream hook
+            for (String line : Files.readAllLines(real.toPath(), StandardCharsets.UTF_8)) {
+                int eq = line.indexOf('=');
+                String value = eq > 0 && !line.startsWith("#") ? PROPS.get(line.substring(0, eq).trim()) : null;
+                lines.add(value != null ? line.substring(0, eq + 1) + value : line);
+            }
+            cacheDir.mkdirs();
+            // ".spoof" suffix: the copy itself must not match the build.prop check
+            File fake = new File(cacheDir, real.getPath().replace('/', '_') + ".spoof");
+            Files.write(fake.toPath(), lines, StandardCharsets.UTF_8);
+            FAKE_FILES.put(real.getPath(), fake);
+            return fake;
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Cannot fake " + real + ": " + t);
+            return null;
         }
     }
 
@@ -104,6 +205,16 @@ public class X17TSpoofer implements IXposedHookLoadPackage {
             XposedHelpers.setStaticObjectField(clazz, field, value);
         } catch (Throwable t) { // e.g. SOC_MODEL before Android 12
             XposedBridge.log(TAG + "Skip " + field + ": " + t);
+        }
+    }
+
+    private static void setTime(String prop) {
+        String value = PROPS.get(prop);
+        if (value == null) return;
+        try {
+            XposedHelpers.setStaticLongField(Build.class, "TIME", Long.parseLong(value) * 1000L);
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Skip TIME: " + t);
         }
     }
 }
