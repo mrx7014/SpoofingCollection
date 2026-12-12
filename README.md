@@ -118,7 +118,8 @@ Every CI run uploads each device's APK and Magisk zip as build artifacts. Pushin
 ## Notes
 - Each module is scoped to a single device profile — install only the one matching the identity you want to spoof.
 - The Magisk module changes persistent system properties; the LSPosed module additionally hooks runtime API calls for apps that don't rely solely on system properties.
-- **Limitations**: This does **not** bypass Play Integrity / SafetyNet / strong device attestation. Apps that rely on those will still detect the real device. Use dedicated solutions (Play Integrity Fix, Tricky Store, etc.) for that.
+- **Recent improvements (Dec 2026)**: LSPosed now rebuilds `http.agent` / User-Agent after spoofing (closes early-cached Dalvik UA leak), derives `ro.boot.hardware` / `ro.boot.bootloader` / `ro.boot.hardware.sku` (and Xiaomi `ro.boot.hwc`), clears foreign manufacturer property namespaces (e.g. no `ro.oplus.*` when spoofing Xiaomi), prefers in-memory `memfd` for fake `build.prop` files (avoids cache/.spoofer traces), and extracts more manufacturer-specific props from dumps.
+- **Limitations**: This does **not** bypass Play Integrity / SafetyNet / strong device attestation. Apps that rely on those will still detect the real device. Use dedicated solutions (Play Integrity Fix, Tricky Store, etc.) for that. Native code, hardware behavior (screen, sensors, GPU renderer), and `Build.VERSION.SDK_INT` remain real.
 - Use on your own device only, and be aware that spoofing device identity may violate the terms of service of some apps or services.
 
 ## License
