@@ -3,6 +3,8 @@
 
 A collection of Magisk root modules and LSPosed (Xposed) modules for spoofing Android device fingerprints (manufacturer, model, build props, etc.) to appear as different devices.
 
+> **Note (updated Dec 2026):** All spoofed values now come from real firmware dumps via `devices.json` — see [Device Profiles](#device-profiles-devicesjson).
+
 Each sub-project targets a specific device profile and ships two components:
 
 1. **Magisk Module** — patches `build.prop` / `system.prop` at boot via Magisk's module system.
@@ -107,6 +109,7 @@ Not spoofable by props: hardware key attestation, GPU (`GL_RENDERER`), `/proc/cp
 ## Notes
 - Each module is scoped to a single device profile — install only the one matching the identity you want to spoof.
 - The Magisk module changes persistent system properties; the LSPosed module additionally hooks runtime API calls for apps that don't rely solely on system properties.
+- **Limitations**: This does **not** bypass Play Integrity / SafetyNet / strong device attestation. Apps that rely on those will still detect the real device. Use dedicated solutions (Play Integrity Fix, Tricky Store, etc.) for that.
 - Use on your own device only, and be aware that spoofing device identity may violate the terms of service of some apps or services.
 
 ## License
