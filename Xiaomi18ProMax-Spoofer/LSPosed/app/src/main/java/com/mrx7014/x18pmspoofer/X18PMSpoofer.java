@@ -42,6 +42,7 @@ public class X18PMSpoofer implements IXposedHookLoadPackage {
     private static final String TAG = "x18pmspoofer: ";
     private static final String DEVICE_NAME = "Xiaomi 18 Pro Max";
     private static final Map<String, String> PROPS = new HashMap<>();
+    private static final Map<Integer, Map<String, String>> VERSION_PROPS = new HashMap<>();
     private static final Map<String, File> FAKE_FILES = new ConcurrentHashMap<>();
     private static final ThreadLocal<Boolean> BYPASS = new ThreadLocal<>();
     private static File cacheDir;
@@ -120,6 +121,7 @@ public class X18PMSpoofer implements IXposedHookLoadPackage {
         PROPS.put("ro.system.build.fingerprint", "Xiaomi/missi/missi:17/CP2A.260605.016/17OS4.0.260915.190536796.QCPECN.S:user/release-keys");
         PROPS.put("ro.system_ext.build.fingerprint", "Xiaomi/missi/missi:17/CP2A.260605.016/17OS4.0.260915.190536796.QCPECN.S:user/release-keys");
         PROPS.put("ro.vendor.build.fingerprint", "Xiaomi/madrid_eea/madrid:17/CQ2A.260712.001-CP2A.260605.016/OS4.0.6.0.XEOCN:user/release-keys");
+
     }
 
     @Override
@@ -128,6 +130,18 @@ public class X18PMSpoofer implements IXposedHookLoadPackage {
         if (hooked) return;
         hooked = true;
         XposedBridge.log(TAG + "Hooking into: " + lpparam.packageName);
+
+        // 4. Select props matching current SDK_INT (prefer exact, else closest lower)
+        int sdk = Build.VERSION.SDK_INT;
+        Map<String, String> selected = null;
+        for (int s = sdk; s >= 35; s--) {
+            if (VERSION_PROPS.containsKey(s)) { selected = VERSION_PROPS.get(s); break; }
+        }
+        if (selected != null) {
+            PROPS.clear();
+            PROPS.putAll(selected);
+            XposedBridge.log(TAG + "Using props for SDK " + sdk);
+        }
 
         set(Build.class, "MANUFACTURER", "ro.product.manufacturer");
         set(Build.class, "BRAND", "ro.product.brand");
@@ -230,6 +244,43 @@ public class X18PMSpoofer implements IXposedHookLoadPackage {
             cacheDir = new File(lpparam.appInfo.dataDir, "cache/.spoofer");
             hookFiles(lpparam.classLoader);
             hookProcesses();
+        }
+
+        // 5. Hide the spoof module package from PackageManager (QUERY_ALL_PACKAGES)
+        try {
+            Class<?> pm = XposedHelpers.findClass("android.app.ApplicationPackageManager", lpparam.classLoader);
+            XposedBridge.hookAllMethods(pm, "getInstalledPackages", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    Object result = param.getResult();
+                    if (result instanceof java.util.List) {
+                        java.util.List list = (java.util.List) result;
+                        list.removeIf(info -> {
+                            try {
+                                String pkg = (String) XposedHelpers.getObjectField(info, "packageName");
+                                return pkg != null && pkg.startsWith("com.mrx7014.");
+                            } catch (Throwable ignored) { return false; }
+                        });
+                    }
+                }
+            });
+            XposedBridge.hookAllMethods(pm, "getInstalledApplications", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    Object result = param.getResult();
+                    if (result instanceof java.util.List) {
+                        java.util.List list = (java.util.List) result;
+                        list.removeIf(info -> {
+                            try {
+                                String pkg = (String) XposedHelpers.getObjectField(info, "packageName");
+                                return pkg != null && pkg.startsWith("com.mrx7014.");
+                            } catch (Throwable ignored) { return false; }
+                        });
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Failed to hide package: " + t);
         }
     }
 
