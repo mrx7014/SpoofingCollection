@@ -66,9 +66,10 @@ def runtime(p):
 
 KEEP = re.compile(r"^ro\.(product\.((system|system_ext|product|vendor|odm)\.)?(brand|device|manufacturer|model|name|marketname|cert)"
                   r"|product\.\w+_for_attestation|product\.mod_device|product\.board|board\.platform|soc\.(manufacturer|model)"
-                  r"|build\.(fingerprint|id|display\.id|version\.incremental|version\.security_patch|tags|type|PDA|changelist|date|date\.utc|user|host|description|flavor|product)"
+                  r"|build\.(fingerprint|id|display\.id|version\.incremental|version\.security_patch|tags|type|PDA|changelist|date|date\.utc|user|host|description|flavor|product|version\.oneui)"
                   r"|(system|system_ext|product|vendor|odm|bootimage)\.build\.fingerprint"
-                  r"|mi\.os\.version\.(name|code|incremental)|vendor\.oplus\.market\.(name|enname))$")
+                  r"|miui\.|mi\.os\.|oplus\.|vendor\.oplus\.|vendor\.miui\."
+                  r"|mi\.os\.version\.(name|code|incremental)|vendor\.oplus\.market\.(name|enname)|boot\.(hardware|bootloader|hardware\.sku|product\.hardware\.sku|hwc)|gsm\.version\.baseband))$")
 
 BETA = re.compile(r"DPP|-DP\d|beta|\.PRE|Baklava|CinnamonBun|-user-[A-Z][a-z]", re.I)
 
@@ -87,17 +88,33 @@ def approximate(p):
         return True  # export model (…G/…I) on a China ROM
     return f"{REGION.get(suffix, '?')}XM" not in p.get("ro.build.version.incremental", "")
 
+def extract_sdk(branch):
+    m = re.search(r"-user-(\d+)-", branch)
+    return int(m.group(1)) if m else 0
+
 def profile(repo, model, prefer):
     bs = sorted(branches(repo), key=version_key, reverse=True)
     bs = [b for b in bs if prefer and prefer in b] + [b for b in bs if not (prefer and prefer in b)]
     bs = [b for b in bs if not BETA.search(b)]
-    for b in bs[:12]:
+    versions = {}
+    best = None
+    for b in bs[:20]:
         p = runtime(props(repo, b, model))
         if p.get("ro.product.name", "").endswith("_beta"): continue
-        if p.get("ro.product.model") and (not model or p["ro.product.model"] == model):
-            return {"source": f"{BASE}{repo} @ {b}", "approximate": approximate(p),
-                    "props": {k: v for k, v in sorted(p.items()) if v and KEEP.match(k)}}
-    return None
+        if not (p.get("ro.product.model") and (not model or p["ro.product.model"] == model)):
+            continue
+        sdk = extract_sdk(b)
+        props = {k: v for k, v in sorted(p.items()) if v and KEEP.match(k)}
+        entry = {"source": f"{BASE}{repo} @ {b}", "approximate": approximate(p), "props": props}
+        if sdk in (35, 36, 37) and sdk not in versions:
+            versions[str(sdk)] = entry
+        if best is None:
+            best = entry
+    if best is None:
+        return None
+    if versions:
+        best["versions"] = versions
+    return best
 
 def derived(data, base, replace):
     """Sibling of a dumped device on the same release (e.g. one Pixel generation shares build id + incremental):
