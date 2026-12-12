@@ -46,9 +46,13 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
     private static final ThreadLocal<Boolean> BYPASS = new ThreadLocal<>();
     private static File cacheDir;
     private static boolean hooked;
+    // 3. Prefixes belonging to other manufacturers — return empty so they don't leak
+    private static final java.util.Set<String> FOREIGN_PREFIXES = java.util.Set.of("ro.build.version.oneui", "ro.boot.warranty_bit", "ro.boot.flash.locked", "ro.csc.", "ro.vendor.samsung.", "ro.miui.", "ro.mi.os.", "ro.vendor.miui.", "ro.product.mod_device", "ro.oplus.", "ro.vendor.oplus.", "ro.build.version.ota", "ro.boot.hwc");
 
     static {
         PROPS.put("ro.board.platform", "laguna");
+        PROPS.put("ro.boot.hardware", "mustang");
+        PROPS.put("ro.boot.hardware.sku", "mustang");
         PROPS.put("ro.build.date", "Tue Sep 23 02:22:17 UTC 2025");
         PROPS.put("ro.build.date.utc", "1758594137");
         PROPS.put("ro.build.description", "mustang-user 16 BD3A.251005.003.W3 14147046 release-keys");
@@ -136,6 +140,30 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
         set(Build.VERSION.class, "SECURITY_PATCH", "ro.build.version.security_patch");
         setTime("ro.build.date.utc");
 
+        // 1. Rebuild http.agent after spoofing Build fields (cached at process start before hooks)
+        try {
+            String release = Build.VERSION.RELEASE; // real value; SDK_INT/RELEASE must not be changed
+            String model = Build.MODEL != null ? Build.MODEL : "unknown";
+            String id = Build.ID != null ? Build.ID : "unknown";
+            final String ua = "Dalvik/2.1.0 (Linux; U; Android " + release + "; " + model + " Build/" + id + ")";
+            System.setProperty("http.agent", ua);
+            XposedHelpers.findAndHookMethod(System.class, "getProperty", String.class, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if ("http.agent".equals(param.args[0])) param.setResult(ua);
+                }
+            });
+            // Also the two-arg version
+            XposedHelpers.findAndHookMethod(System.class, "getProperty", String.class, String.class, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if ("http.agent".equals(param.args[0])) param.setResult(ua);
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Failed to fix http.agent: " + t);
+        }
+
         // SystemProperties.get / getInt / getLong from Java
         try {
             Class<?> sp = XposedHelpers.findClass("android.os.SystemProperties", lpparam.classLoader);
@@ -198,7 +226,17 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
 
     private static String prop(XC_MethodHook.MethodHookParam param) {
         if (param.args.length == 0 || !(param.args[0] instanceof String)) return null;
-        return PROPS.get((String) param.args[0]);
+        String key = (String) param.args[0];
+        String value = PROPS.get(key);
+        if (value != null) return value;
+        // 3. Hide foreign manufacturer namespaces (real host props leak)
+        if (isForeign(key)) return "";
+        return null;
+    }
+
+    private static boolean isForeign(String key) {
+        // Prefixes of manufacturers other than the target. Generated per device.
+        return FOREIGN_PREFIXES.stream().anyMatch(key::startsWith);
     }
 
     private static void hookFiles(ClassLoader cl) {
@@ -298,7 +336,14 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
                 String value = eq > 0 && !line.startsWith("#") ? PROPS.get(line.substring(0, eq).trim()) : null;
                 lines.add(value != null ? line.substring(0, eq + 1) + value : line);
             }
-            // ".spoof" suffix: the copy itself must not match the build.prop check
+            // 5. Prefer memfd so the spoofed prop file is not on disk in cache/.spoofer
+            String mpath = memfdPath(lines);
+            if (mpath != null) {
+                File fake = new File(mpath);
+                FAKE_FILES.put(real.getPath(), fake);
+                return fake;
+            }
+            // fallback
             File fake = write(real.getPath().replace('/', '_') + ".spoof", lines);
             FAKE_FILES.put(real.getPath(), fake);
             return fake;
@@ -329,6 +374,26 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
             return null;
         } finally {
             BYPASS.set(null);
+        }
+    }
+
+    private static final java.util.List<java.io.FileDescriptor> OPEN_FDS = new java.util.ArrayList<>();
+
+    private static String memfdPath(List<String> lines) {
+        try {
+            Class<?> os = Class.forName("android.system.Os");
+            java.lang.reflect.Method create = os.getMethod("memfd_create", String.class, int.class);
+            java.io.FileDescriptor fd = (java.io.FileDescriptor) create.invoke(null, "spoof", 0);
+            String content = String.join("\n", lines) + "\n";
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(fd)) {
+                fos.write(content.getBytes(StandardCharsets.UTF_8));
+            }
+            int num = (int) XposedHelpers.getIntField(fd, "descriptor");
+            OPEN_FDS.add(fd); // keep open
+            return "/proc/self/fd/" + num;
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "memfd failed, falling back to cache: " + t);
+            return null;
         }
     }
 
