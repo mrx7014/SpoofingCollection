@@ -3,6 +3,8 @@
 
 A collection of Magisk root modules and LSPosed (Xposed) modules for spoofing Android device fingerprints (manufacturer, model, build props, etc.) to appear as different devices.
 
+> **Note (updated Dec 2026):** The LSPosed modules have been fixed. They now correctly set real `android.os.Build` fields (`MANUFACTURER`, `BRAND`, `MODEL`, `DEVICE`, `PRODUCT`, `HARDWARE`, `BOARD`, `FINGERPRINT`) and hook `SystemProperties.get()` for the corresponding `ro.product.*` keys. This is a significant improvement over the original broken hooks that targeted non-existent fields.
+
 Each sub-project targets a specific device profile and ships two components:
 
 1. **Magisk Module** — patches `build.prop` / `system.prop` at boot via Magisk's module system.
@@ -17,7 +19,7 @@ Each sub-project targets a specific device profile and ships two components:
 | `Pixel10ProXL-Spoofer` | Google Pixel 10 Pro XL | `com.mrx7014.p10xlspoofer` |
 | `PixelTablet-Spoofer` | Google Pixel Tablet | `com.mrx7014.gpxtabletspoofer` |
 | `Xiaomi17ProMax-Spoofer` | Xiaomi 17 Pro Max | `com.mrx7014.x17pmspoofer` |
-| `Nothing4aPro-Spoofer` | Nothing 4a Pro | `Coming Soon (LSPosed)` |
+| `Nothing4aPro-Spoofer` | Nothing 4a Pro | Coming Soon (LSPosed) |
 
 ## Repository Structure
 
@@ -68,6 +70,7 @@ Each device folder follows the same layout:
 ## Notes
 - Each module is scoped to a single device profile — install only the one matching the identity you want to spoof.
 - The Magisk module changes persistent system properties; the LSPosed module additionally hooks runtime API calls for apps that don't rely solely on system properties.
+- **Limitations**: This does **not** bypass Play Integrity / SafetyNet / strong device attestation. Apps that rely on those will still detect the real device. Use dedicated solutions (Play Integrity Fix, Tricky Store, etc.) for that.
 - Use on your own device only, and be aware that spoofing device identity may violate the terms of service of some apps or services.
 
 ## License
