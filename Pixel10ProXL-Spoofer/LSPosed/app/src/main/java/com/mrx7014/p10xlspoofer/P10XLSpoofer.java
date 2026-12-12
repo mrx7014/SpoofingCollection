@@ -42,13 +42,19 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
     private static final String TAG = "p10xlspoofer: ";
     private static final String DEVICE_NAME = "Pixel 10 Pro XL";
     private static final Map<String, String> PROPS = new HashMap<>();
+    private static final Map<Integer, Map<String, String>> VERSION_PROPS = new HashMap<>();
     private static final Map<String, File> FAKE_FILES = new ConcurrentHashMap<>();
     private static final ThreadLocal<Boolean> BYPASS = new ThreadLocal<>();
     private static File cacheDir;
     private static boolean hooked;
+    // 3. Prefixes belonging to other manufacturers — return empty so they don't leak
+    private static final java.util.Set<String> FOREIGN_PREFIXES = java.util.Set.of("ro.build.version.oneui", "ro.boot.warranty_bit", "ro.boot.flash.locked", "ro.csc.", "ro.vendor.samsung.", "ro.boot.sales.param", "ro.boot.carrierid", "ro.miui.", "ro.mi.os.", "ro.vendor.miui.", "ro.product.mod_device", "ro.oplus.", "ro.vendor.oplus.", "ro.build.version.ota", "ro.boot.hwc");
 
     static {
         PROPS.put("ro.board.platform", "laguna");
+        PROPS.put("ro.boot.hardware", "mustang");
+        PROPS.put("ro.boot.hardware.sku", "mustang");
+        PROPS.put("ro.boot.product.hardware.sku", "mustang");
         PROPS.put("ro.build.date", "Tue Sep 23 02:22:17 UTC 2025");
         PROPS.put("ro.build.date.utc", "1758594137");
         PROPS.put("ro.build.description", "mustang-user 16 BD3A.251005.003.W3 14147046 release-keys");
@@ -107,6 +113,7 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
         PROPS.put("ro.system.build.fingerprint", "google/mustang/mustang:16/BD3A.251005.003.W3/14147046:user/release-keys");
         PROPS.put("ro.system_ext.build.fingerprint", "google/mustang/mustang:16/BD3A.251005.003.W3/14147046:user/release-keys");
         PROPS.put("ro.vendor.build.fingerprint", "google/mustang/mustang:16/BD3A.251005.003.W3/14147046:user/release-keys");
+
     }
 
     @Override
@@ -115,6 +122,18 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
         if (hooked) return;
         hooked = true;
         XposedBridge.log(TAG + "Hooking into: " + lpparam.packageName);
+
+        // 4. Select props matching current SDK_INT (prefer exact, else closest lower)
+        int sdk = Build.VERSION.SDK_INT;
+        Map<String, String> selected = null;
+        for (int s = sdk; s >= 35; s--) {
+            if (VERSION_PROPS.containsKey(s)) { selected = VERSION_PROPS.get(s); break; }
+        }
+        if (selected != null) {
+            PROPS.clear();
+            PROPS.putAll(selected);
+            XposedBridge.log(TAG + "Using props for SDK " + sdk);
+        }
 
         set(Build.class, "MANUFACTURER", "ro.product.manufacturer");
         set(Build.class, "BRAND", "ro.product.brand");
@@ -132,9 +151,35 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
         set(Build.class, "HARDWARE", "ro.hardware");
         set(Build.class, "USER", "ro.build.user");
         set(Build.class, "HOST", "ro.build.host");
+        set(Build.class, "SKU", "ro.boot.hardware.sku");
+        set(Build.class, "ODM_SKU", "ro.boot.product.hardware.sku");
         set(Build.VERSION.class, "INCREMENTAL", "ro.build.version.incremental");
         set(Build.VERSION.class, "SECURITY_PATCH", "ro.build.version.security_patch");
         setTime("ro.build.date.utc");
+
+        // 1. Rebuild http.agent after spoofing Build fields (cached at process start before hooks)
+        try {
+            String release = Build.VERSION.RELEASE; // real value; SDK_INT/RELEASE must not be changed
+            String model = Build.MODEL != null ? Build.MODEL : "unknown";
+            String id = Build.ID != null ? Build.ID : "unknown";
+            final String ua = "Dalvik/2.1.0 (Linux; U; Android " + release + "; " + model + " Build/" + id + ")";
+            System.setProperty("http.agent", ua);
+            XposedHelpers.findAndHookMethod(System.class, "getProperty", String.class, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if ("http.agent".equals(param.args[0])) param.setResult(ua);
+                }
+            });
+            // Also the two-arg version
+            XposedHelpers.findAndHookMethod(System.class, "getProperty", String.class, String.class, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if ("http.agent".equals(param.args[0])) param.setResult(ua);
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Failed to fix http.agent: " + t);
+        }
 
         // SystemProperties.get / getInt / getLong from Java
         try {
@@ -194,11 +239,248 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
             hookFiles(lpparam.classLoader);
             hookProcesses();
         }
+
+        // Additional Java-side spoofing (fingerprints consistency, SKU, radio, features, GPU, sensors, file metadata)
+        try {
+            // Build.getFingerprintedPartitions() / Partition.getFingerprint consistency
+            Class<?> partition = XposedHelpers.findClass("android.os.Build$Partition", lpparam.classLoader);
+            XposedBridge.hookAllMethods(partition, "getFingerprint", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    String fp = PROPS.get("ro.build.fingerprint");
+                    if (fp != null) param.setResult(fp);
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Failed to hook Partition.getFingerprint: " + t);
+        }
+        try {
+            XposedHelpers.findAndHookMethod(Build.class, "getRadioVersion", XC_MethodReplacement.returnConstant(PROPS.getOrDefault("gsm.version.baseband", "")));
+        } catch (Throwable t) {}
+
+        // SystemProperties.find (API 30+): return Optional.of(spoofed) when we have a value
+        try {
+            Class<?> sp = XposedHelpers.findClass("android.os.SystemProperties", lpparam.classLoader);
+            Class<?> optional = Class.forName("java.util.Optional");
+            java.lang.reflect.Method of = optional.getMethod("of", Object.class);
+            java.lang.reflect.Method empty = optional.getMethod("empty");
+            XposedBridge.hookAllMethods(sp, "find", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    if (param.args.length == 0 || !(param.args[0] instanceof String)) return;
+                    String key = (String) param.args[0];
+                    String spoofed = propForKey(key);
+                    if (spoofed == null) return;
+                    try {
+                        param.setResult(spoofed.isEmpty() ? empty.invoke(null) : of.invoke(null, spoofed));
+                    } catch (Throwable ignored) {}
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Failed to hook SystemProperties.find: " + t);
+        }
+
+        // PackageManager.hasSystemFeature
+        try {
+            Class<?> pm = XposedHelpers.findClass("android.app.ApplicationPackageManager", lpparam.classLoader);
+            XposedBridge.hookAllMethods(pm, "hasSystemFeature", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (param.args.length == 0 || !(param.args[0] instanceof String)) return;
+                    String feature = (String) param.args[0];
+                    if (shouldHideFeature(feature)) param.setResult(false);
+                    else if (shouldAddFeature(feature)) param.setResult(true);
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Failed to hook hasSystemFeature: " + t);
+        }
+
+        // GLES20.glGetString(GL_RENDERER)
+        try {
+            Class<?> gles = XposedHelpers.findClass("android.opengl.GLES20", lpparam.classLoader);
+            XposedBridge.hookAllMethods(gles, "glGetString", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (param.args.length > 0 && Integer.valueOf(0x1F01).equals(param.args[0])) { // GL_RENDERER
+                        String renderer = targetRenderer();
+                        if (renderer != null) param.setResult(renderer);
+                    }
+                }
+            });
+        } catch (Throwable t) {}
+
+        // Sensor.getName / getVendor
+        try {
+            Class<?> sensor = XposedHelpers.findClass("android.hardware.Sensor", lpparam.classLoader);
+            XposedBridge.hookAllMethods(sensor, "getName", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    String name = targetSensorName();
+                    if (name != null) param.setResult(name);
+                }
+            });
+            XposedBridge.hookAllMethods(sensor, "getVendor", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    String vendor = targetSensorVendor();
+                    if (vendor != null) param.setResult(vendor);
+                }
+            });
+        } catch (Throwable t) {}
+
+        // MediaCodecList: hide SoC-specific codec names
+        try {
+            Class<?> list = XposedHelpers.findClass("android.media.MediaCodecList", lpparam.classLoader);
+            java.util.function.Predicate<Object> drop = info -> {
+                try {
+                    String name = (String) XposedHelpers.callMethod(info, "getName");
+                    return name != null && (name.startsWith("c2.qti.") || name.startsWith("c2.mtk.")
+                            || name.startsWith("OMX.qcom.") || name.startsWith("OMX.MTK.") || name.startsWith("c2.exynos."));
+                } catch (Throwable ignored) { return false; }
+            };
+            XposedBridge.hookAllMethods(list, "getCodecInfos", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    Object[] infos = (Object[]) param.getResult();
+                    if (infos == null) return;
+                    java.util.List<Object> kept = new java.util.ArrayList<>();
+                    for (Object info : infos) if (!drop.test(info)) kept.add(info);
+                    param.setResult(kept.toArray(new Object[0]));
+                }
+            });
+            // Also the older getCodecCount / getCodecInfoAt path
+            XposedBridge.hookAllMethods(list, "getCodecCount", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    Integer c = (Integer) param.getResult();
+                    if (c != null && c > 4) param.setResult(c - 2); // rough reduction for dropped vendor codecs
+                }
+            });
+            XposedBridge.hookAllMethods(list, "getCodecInfoAt", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    Object info = param.getResult();
+                    if (info != null && drop.test(info)) param.setResult(null);
+                }
+            });
+        } catch (Throwable t) {}
+
+        // InputDevice.getName — touchscreen names often leak manufacturer
+        try {
+            Class<?> id = XposedHelpers.findClass("android.view.InputDevice", lpparam.classLoader);
+            XposedBridge.hookAllMethods(id, "getName", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    String brand = PROPS.getOrDefault("ro.product.brand", "").toLowerCase();
+                    if (brand.equals("google")) param.setResult("fts_ts");
+                    else if (brand.equals("samsung")) param.setResult("sec_touchscreen");
+                    else if (brand.equals("xiaomi") || brand.equals("redmi") || brand.equals("poco")) param.setResult("xiaomi-touch");
+                    else if (brand.equals("oneplus")) param.setResult("goodix_ts");
+                }
+            });
+        } catch (Throwable t) {}
+
+        // File.length / lastModified for build.prop so sizes match the spoofed content
+        try {
+            XposedBridge.hookAllMethods(File.class, "length", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    File f = (File) param.thisObject;
+                    if (f != null && isPropPath(f.getPath())) {
+                        File fake = FAKE_FILES.get(f.getPath());
+                        if (fake != null) param.setResult(fake.length());
+                    }
+                }
+            });
+            XposedBridge.hookAllMethods(File.class, "lastModified", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    File f = (File) param.thisObject;
+                    if (f != null && isPropPath(f.getPath())) {
+                        param.setResult(System.currentTimeMillis() - 86400000L); // plausible
+                    }
+                }
+            });
+        } catch (Throwable t) {}
+
+        // 5. Hide the spoof module package from PackageManager
+        try {
+            Class<?> pm = XposedHelpers.findClass("android.app.ApplicationPackageManager", lpparam.classLoader);
+            java.util.function.Predicate<Object> isOurs = info -> {
+                try {
+                    String pkg = (String) XposedHelpers.getObjectField(info, "packageName");
+                    return pkg != null && pkg.startsWith("com.mrx7014.");
+                } catch (Throwable ignored) { return false; }
+            };
+            for (String method : new String[]{"getInstalledPackages", "getInstalledApplications"}) {
+                XposedBridge.hookAllMethods(pm, method, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        Object result = param.getResult();
+                        if (result instanceof java.util.List) {
+                            ((java.util.List) result).removeIf(isOurs);
+                        }
+                    }
+                });
+            }
+            // getPackageInfo / getApplicationInfo — return null for our package
+            for (String method : new String[]{"getPackageInfo", "getPackageInfoAsUser", "getApplicationInfo", "getApplicationInfoAsUser"}) {
+                XposedBridge.hookAllMethods(pm, method, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        if (param.args.length > 0 && param.args[0] instanceof String
+                                && ((String) param.args[0]).startsWith("com.mrx7014.")) {
+                            param.setResult(null);
+                        }
+                    }
+                });
+            }
+            // queryIntentActivities / resolveActivity — filter our package from results
+            for (String method : new String[]{"queryIntentActivities", "queryIntentActivitiesAsUser", "resolveActivity", "resolveActivityAsUser"}) {
+                XposedBridge.hookAllMethods(pm, method, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        Object result = param.getResult();
+                        if (result instanceof java.util.List) {
+                            ((java.util.List) result).removeIf(ri -> {
+                                try {
+                                    Object ai = XposedHelpers.getObjectField(ri, "activityInfo");
+                                    if (ai == null) return false;
+                                    String pkg = (String) XposedHelpers.getObjectField(ai, "packageName");
+                                    return pkg != null && pkg.startsWith("com.mrx7014.");
+                                } catch (Throwable ignored) { return false; }
+                            });
+                        } else if (result != null) {
+                            try {
+                                Object ai = XposedHelpers.getObjectField(result, "activityInfo");
+                                if (ai != null) {
+                                    String pkg = (String) XposedHelpers.getObjectField(ai, "packageName");
+                                    if (pkg != null && pkg.startsWith("com.mrx7014.")) param.setResult(null);
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                    }
+                });
+            }
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Failed to hide package: " + t);
+        }
     }
 
     private static String prop(XC_MethodHook.MethodHookParam param) {
         if (param.args.length == 0 || !(param.args[0] instanceof String)) return null;
-        return PROPS.get((String) param.args[0]);
+        String key = (String) param.args[0];
+        String value = PROPS.get(key);
+        if (value != null) return value;
+        // 3. Hide foreign manufacturer namespaces (real host props leak)
+        if (isForeign(key)) return "";
+        return null;
+    }
+
+    private static boolean isForeign(String key) {
+        // Prefixes of manufacturers other than the target. Generated per device.
+        return FOREIGN_PREFIXES.stream().anyMatch(key::startsWith);
     }
 
     private static void hookFiles(ClassLoader cl) {
@@ -261,9 +543,9 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
             return value == null ? null : Arrays.asList("/system/bin/echo", value);
         }
         if (exe.equals("getprop") && args.size() == 1) {
-            File script = sedScript();
-            return script == null ? null
-                    : Arrays.asList("/system/bin/sh", "-c", "/system/bin/getprop | /system/bin/sed -f " + script.getPath());
+            String scriptPath = sedScriptPath();
+            return scriptPath == null ? null
+                    : Arrays.asList("/system/bin/sh", "-c", "/system/bin/getprop | /system/bin/sed -f " + scriptPath);
         }
         if (exe.equals("cat")) {
             List<String> out = new ArrayList<>(args);
@@ -282,9 +564,69 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
 
     private static String fakePath(String path) {
         if (path == null || cacheDir == null || BYPASS.get() != null) return null;
-        if (!path.endsWith("build.prop") && !path.endsWith("default.prop")) return null;
-        File fake = fakeProps(new File(path));
-        return fake == null ? null : fake.getPath();
+        if (path.endsWith("build.prop") || path.endsWith("default.prop")
+                || path.equals("/proc/cpuinfo") || path.startsWith("/sys/devices/soc0/")) {
+            File fake = fakeProps(new File(path));
+            return fake == null ? null : fake.getPath();
+        }
+        return null;
+    }
+
+    private static boolean isPropPath(String path) {
+        return path != null && (path.endsWith("build.prop") || path.endsWith("default.prop"));
+    }
+
+    private static String propForKey(String key) {
+        if (key == null) return null;
+        String v = PROPS.get(key);
+        if (v != null) return v;
+        if (isForeign(key)) return "";
+        return null;
+    }
+
+    private static boolean shouldHideFeature(String feature) {
+        if (feature == null) return false;
+        String brand = PROPS.getOrDefault("ro.product.brand", "").toLowerCase();
+        if (brand.equals("google") && (feature.startsWith("com.samsung.") || feature.startsWith("com.xiaomi.") || feature.contains("oplus"))) return true;
+        if ((brand.equals("xiaomi") || brand.equals("redmi") || brand.equals("poco")) && (feature.startsWith("com.google.android.feature.PIXEL") || feature.startsWith("com.samsung."))) return true;
+        if (brand.equals("samsung") && (feature.startsWith("com.google.android.feature.PIXEL") || feature.startsWith("com.xiaomi.") || feature.contains("oplus"))) return true;
+        if (brand.equals("oneplus") && (feature.startsWith("com.google.android.feature.PIXEL") || feature.startsWith("com.samsung.") || feature.startsWith("com.xiaomi."))) return true;
+        return false;
+    }
+
+    private static boolean shouldAddFeature(String feature) {
+        if (feature == null) return false;
+        String brand = PROPS.getOrDefault("ro.product.brand", "").toLowerCase();
+        if (brand.equals("google") && feature.startsWith("com.google.android.feature.PIXEL")) return true;
+        if (brand.equals("samsung") && feature.startsWith("com.samsung.feature.")) return true;
+        return false;
+    }
+
+    private static String targetRenderer() {
+        String brand = PROPS.getOrDefault("ro.product.brand", "").toLowerCase();
+        String soc = PROPS.getOrDefault("ro.soc.model", "").toLowerCase();
+        if (brand.equals("google")) return soc.contains("tensor") ? "Mali-G715" : "Mali-G710";
+        if (brand.equals("samsung")) return "Adreno (TM) 750";
+        if (brand.equals("xiaomi") || brand.equals("redmi") || brand.equals("poco") || brand.equals("oneplus"))
+            return soc.contains("8") || soc.contains("elite") ? "Adreno (TM) 830" : "Adreno (TM) 750";
+        return null;
+    }
+
+    private static String targetSensorName() {
+        String brand = PROPS.getOrDefault("ro.product.brand", "").toLowerCase();
+        if (brand.equals("google")) return "BMI323 Accelerometer";
+        if (brand.equals("samsung")) return "LSM6DSO Accelerometer";
+        if (brand.equals("xiaomi") || brand.equals("redmi") || brand.equals("poco")) return "bmi270 Accelerometer";
+        if (brand.equals("oneplus")) return "bmi3xx Accelerometer";
+        return null;
+    }
+
+    private static String targetSensorVendor() {
+        String brand = PROPS.getOrDefault("ro.product.brand", "").toLowerCase();
+        if (brand.equals("google")) return "Bosch";
+        if (brand.equals("samsung")) return "STMicroelectronics";
+        if (brand.equals("xiaomi") || brand.equals("oneplus")) return "QTI";
+        return null;
     }
 
     private static File fakeProps(File real) {
@@ -298,7 +640,14 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
                 String value = eq > 0 && !line.startsWith("#") ? PROPS.get(line.substring(0, eq).trim()) : null;
                 lines.add(value != null ? line.substring(0, eq + 1) + value : line);
             }
-            // ".spoof" suffix: the copy itself must not match the build.prop check
+            // 5. Prefer memfd so the spoofed prop file is not on disk in cache/.spoofer
+            String mpath = memfdPath(lines);
+            if (mpath != null) {
+                File fake = new File(mpath);
+                FAKE_FILES.put(real.getPath(), fake);
+                return fake;
+            }
+            // fallback
             File fake = write(real.getPath().replace('/', '_') + ".spoof", lines);
             FAKE_FILES.put(real.getPath(), fake);
             return fake;
@@ -311,9 +660,10 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
     }
 
     // sed script turning `getprop` output lines "[key]: [real]" into "[key]: [spoofed]"
-    private static File sedScript() {
+    // Prefer memfd so the script is not left in cache/.spoofer
+    private static String sedScriptPath() {
         File cached = FAKE_FILES.get("getprop.sed");
-        if (cached != null) return cached;
+        if (cached != null) return cached.getPath();
         BYPASS.set(true);
         try {
             List<String> lines = new ArrayList<>();
@@ -321,14 +671,40 @@ public class P10XLSpoofer implements IXposedHookLoadPackage {
                 String value = e.getValue().replace("\\", "\\\\").replace("|", "\\|").replace("&", "\\&");
                 lines.add("s|^\\[" + e.getKey().replace(".", "\\.") + "\\]: \\[.*\\]$|[" + e.getKey() + "]: [" + value + "]|");
             }
+            String mpath = memfdPath(lines);
+            if (mpath != null) {
+                File fake = new File(mpath);
+                FAKE_FILES.put("getprop.sed", fake);
+                return mpath;
+            }
             File script = write("getprop.sed", lines);
             FAKE_FILES.put("getprop.sed", script);
-            return script;
+            return script.getPath();
         } catch (Throwable t) {
-            XposedBridge.log(TAG + "Cannot write getprop.sed: " + t);
+            XposedBridge.log(TAG + "Cannot prepare getprop.sed: " + t);
             return null;
         } finally {
             BYPASS.set(null);
+        }
+    }
+
+    private static final java.util.List<java.io.FileDescriptor> OPEN_FDS = new java.util.ArrayList<>();
+
+    private static String memfdPath(List<String> lines) {
+        try {
+            Class<?> os = Class.forName("android.system.Os");
+            java.lang.reflect.Method create = os.getMethod("memfd_create", String.class, int.class);
+            java.io.FileDescriptor fd = (java.io.FileDescriptor) create.invoke(null, "spoof", 0);
+            String content = String.join("\n", lines) + "\n";
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(fd)) {
+                fos.write(content.getBytes(StandardCharsets.UTF_8));
+            }
+            int num = (int) XposedHelpers.getIntField(fd, "descriptor");
+            OPEN_FDS.add(fd); // keep open
+            return "/proc/self/fd/" + num;
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "memfd failed, falling back to cache: " + t);
+            return null;
         }
     }
 
