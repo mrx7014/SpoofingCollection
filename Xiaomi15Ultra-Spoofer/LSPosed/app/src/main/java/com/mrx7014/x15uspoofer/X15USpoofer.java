@@ -339,24 +339,38 @@ public class X15USpoofer implements IXposedHookLoadPackage {
             });
         } catch (Throwable t) {}
 
-        // MediaCodecList: hide SoC-specific codec names (c2.qti.* / c2.mtk.* etc.)
+        // MediaCodecList: hide SoC-specific codec names
         try {
             Class<?> list = XposedHelpers.findClass("android.media.MediaCodecList", lpparam.classLoader);
+            java.util.function.Predicate<Object> drop = info -> {
+                try {
+                    String name = (String) XposedHelpers.callMethod(info, "getName");
+                    return name != null && (name.startsWith("c2.qti.") || name.startsWith("c2.mtk.")
+                            || name.startsWith("OMX.qcom.") || name.startsWith("OMX.MTK.") || name.startsWith("c2.exynos."));
+                } catch (Throwable ignored) { return false; }
+            };
             XposedBridge.hookAllMethods(list, "getCodecInfos", new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
                     Object[] infos = (Object[]) param.getResult();
                     if (infos == null) return;
                     java.util.List<Object> kept = new java.util.ArrayList<>();
-                    for (Object info : infos) {
-                        try {
-                            String name = (String) XposedHelpers.callMethod(info, "getName");
-                            if (name != null && (name.startsWith("c2.qti.") || name.startsWith("c2.mtk.") || name.startsWith("OMX.qcom.") || name.startsWith("OMX.MTK.")))
-                                continue; // drop vendor-specific
-                        } catch (Throwable ignored) {}
-                        kept.add(info);
-                    }
+                    for (Object info : infos) if (!drop.test(info)) kept.add(info);
                     param.setResult(kept.toArray(new Object[0]));
+                }
+            });
+            // Also the older getCodecCount / getCodecInfoAt path
+            XposedBridge.hookAllMethods(list, "getCodecCount", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    // best-effort: callers usually follow with getCodecInfoAt; we filter there
+                }
+            });
+            XposedBridge.hookAllMethods(list, "getCodecInfoAt", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    Object info = param.getResult();
+                    if (info != null && drop.test(info)) param.setResult(null);
                 }
             });
         } catch (Throwable t) {}
@@ -512,9 +526,9 @@ public class X15USpoofer implements IXposedHookLoadPackage {
             return value == null ? null : Arrays.asList("/system/bin/echo", value);
         }
         if (exe.equals("getprop") && args.size() == 1) {
-            File script = sedScript();
-            return script == null ? null
-                    : Arrays.asList("/system/bin/sh", "-c", "/system/bin/getprop | /system/bin/sed -f " + script.getPath());
+            String scriptPath = sedScriptPath();
+            return scriptPath == null ? null
+                    : Arrays.asList("/system/bin/sh", "-c", "/system/bin/getprop | /system/bin/sed -f " + scriptPath);
         }
         if (exe.equals("cat")) {
             List<String> out = new ArrayList<>(args);
@@ -573,9 +587,11 @@ public class X15USpoofer implements IXposedHookLoadPackage {
 
     private static String targetRenderer() {
         String brand = PROPS.getOrDefault("ro.product.brand", "").toLowerCase();
-        if (brand.equals("google")) return "Mali-G710"; // typical Tensor
-        if (brand.equals("samsung")) return "Adreno (TM) 750"; // example
-        if (brand.equals("xiaomi") || brand.equals("oneplus")) return "Adreno (TM) 830";
+        String soc = PROPS.getOrDefault("ro.soc.model", "").toLowerCase();
+        if (brand.equals("google")) return soc.contains("tensor") ? "Mali-G715" : "Mali-G710";
+        if (brand.equals("samsung")) return "Adreno (TM) 750";
+        if (brand.equals("xiaomi") || brand.equals("redmi") || brand.equals("poco") || brand.equals("oneplus"))
+            return soc.contains("8") || soc.contains("elite") ? "Adreno (TM) 830" : "Adreno (TM) 750";
         return null;
     }
 
@@ -625,9 +641,10 @@ public class X15USpoofer implements IXposedHookLoadPackage {
     }
 
     // sed script turning `getprop` output lines "[key]: [real]" into "[key]: [spoofed]"
-    private static File sedScript() {
+    // Prefer memfd so the script is not left in cache/.spoofer
+    private static String sedScriptPath() {
         File cached = FAKE_FILES.get("getprop.sed");
-        if (cached != null) return cached;
+        if (cached != null) return cached.getPath();
         BYPASS.set(true);
         try {
             List<String> lines = new ArrayList<>();
@@ -635,11 +652,17 @@ public class X15USpoofer implements IXposedHookLoadPackage {
                 String value = e.getValue().replace("\\", "\\\\").replace("|", "\\|").replace("&", "\\&");
                 lines.add("s|^\\[" + e.getKey().replace(".", "\\.") + "\\]: \\[.*\\]$|[" + e.getKey() + "]: [" + value + "]|");
             }
+            String mpath = memfdPath(lines);
+            if (mpath != null) {
+                File fake = new File(mpath);
+                FAKE_FILES.put("getprop.sed", fake);
+                return mpath;
+            }
             File script = write("getprop.sed", lines);
             FAKE_FILES.put("getprop.sed", script);
-            return script;
+            return script.getPath();
         } catch (Throwable t) {
-            XposedBridge.log(TAG + "Cannot write getprop.sed: " + t);
+            XposedBridge.log(TAG + "Cannot prepare getprop.sed: " + t);
             return null;
         } finally {
             BYPASS.set(null);
