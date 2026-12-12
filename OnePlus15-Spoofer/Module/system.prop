@@ -1,17 +1,26 @@
-# Don't Use Without Permissions ©
-ro.product.device=OnePlus 15
-ro.product.system.brand=OnePlus
-ro.product.system.manufacturer=OnePlus
-ro.product.product.manufacturer=OnePlus
-ro.system.manufacturer=OnePlus
-ro.product.model=OP611FL1
-ro.product.name=OnePlus 15
-ro.product.product.device=OnePlus 15
-ro.product.product.model=OP611FL1
+# Improved system.prop for OnePlus 15 spoof
+ro.product.manufacturer=OnePlus
 ro.product.brand=OnePlus
+ro.product.model=OP611FL1
+ro.product.device=OP611FL1
+ro.product.name=OnePlus 15
+ro.product.product.manufacturer=OnePlus
+ro.product.product.brand=OnePlus
+ro.product.product.model=OP611FL1
+ro.product.product.device=OP611FL1
 ro.product.product.name=OP611FL1
+ro.product.system.manufacturer=OnePlus
+ro.product.system.brand=OnePlus
+ro.product.system.model=OP611FL1
+ro.product.system.device=OP611FL1
+ro.product.system.name=OP611FL1
+ro.system.manufacturer=OnePlus
+ro.product.board=OP611FL1
+ro.board.platform=qcom
+ro.hardware=qcom
+ro.build.fingerprint=OnePlus/OP611FL1/OP611FL1:15/AP3A.240905.015.A2/OP611FL1:user/release-keys
 ro.product.brand_for_attestation=oneplus
 ro.product.device_for_attestation=OP611FL1
 ro.product.manufacturer_for_attestation=OnePlus
-ro.product.model_for_attestation=OnePlus 15
+ro.product.model_for_attestation=OP611FL1
 ro.product.name_for_attestation=OP611FL1
