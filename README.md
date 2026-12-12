@@ -94,6 +94,10 @@ What goes where:
 
 Still visible: anything read from native code (`__system_property_get`, `fopen`) for non-identity props, shell pipelines, and — not spoofable by props at all — hardware key attestation, GPU (`GL_RENDERER`), `/proc/cpuinfo`, screen, sensors, `Build.VERSION.SDK_INT`.
 
+## Releases
+
+Every CI run uploads each device's APK and Magisk zip as build artifacts. Pushing a tag `v*` (e.g. `git tag v1.1.0 && git push origin v1.1.0`) also publishes them all as a GitHub Release.
+
 ## Requirements
 - Rooted Android device with **Magisk**
 - **LSPosed** framework installed (Zygisk or a compatible LSPosed build)

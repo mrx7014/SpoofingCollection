@@ -3,6 +3,7 @@ name: Build LSPosed Apps
 on:
   push:
     branches: [ master, main ]
+    tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
 
@@ -12,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: python3 tools/test_tools.py
       - run: python3 tools/generate.py
       - name: Fail if generated files were edited by hand
         run: git diff --exit-code || { echo "::error::Edit devices.json and run python3 tools/generate.py"; exit 1; }
@@ -92,3 +94,19 @@ jobs:
           name: ${{ matrix.device_dir }}-Magisk-${{ steps.version.outputs.version }}
           path: ${{ matrix.device_dir }}-Magisk-${{ steps.version.outputs.version }}.zip
           if-no-files-found: error
+
+  release:
+    name: GitHub Release (tags v*)
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

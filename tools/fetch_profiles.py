@@ -99,6 +99,15 @@ def profile(repo, model, prefer):
                     "props": {k: v for k, v in sorted(p.items()) if v and KEEP.match(k)}}
     return None
 
+def derived(data, base, replace):
+    """Sibling of a dumped device on the same release (e.g. one Pixel generation shares build id + incremental):
+    the base profile with codename/model swapped. Plausible, never seen as-is, so approximate."""
+    props = {}
+    for k, v in data[base]["props"].items():
+        for old, new in replace.items(): v = re.sub(rf"\b{re.escape(old)}\b", new, v)
+        props[k] = v
+    return {"source": f"derived from {base} ({data[base]['source']})", "approximate": True, "props": props}
+
 if __name__ == "__main__":
     devices = pathlib.Path(sys.argv[2])  # devices.json; entries with "dump" are refreshed in place
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -108,4 +117,6 @@ if __name__ == "__main__":
         got = profile(d["dump"]["repo"], d["dump"].get("model"), d["dump"].get("prefer"))
         print(folder, "->", got["source"] if got else "NOT FOUND (kept previous)", file=sys.stderr)
         if got: d.update(got)
+    for folder, d in data.items():
+        if "derive" in d: d.update(derived(data, **d["derive"]))
     devices.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
