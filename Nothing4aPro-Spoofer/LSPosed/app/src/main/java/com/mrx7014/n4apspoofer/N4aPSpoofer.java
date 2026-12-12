@@ -48,7 +48,7 @@ public class N4aPSpoofer implements IXposedHookLoadPackage {
     private static File cacheDir;
     private static boolean hooked;
     // 3. Prefixes belonging to other manufacturers — return empty so they don't leak
-    private static final java.util.Set<String> FOREIGN_PREFIXES = java.util.Set.of("ro.build.version.oneui", "ro.boot.warranty_bit", "ro.boot.flash.locked", "ro.csc.", "ro.vendor.samsung.", "ro.miui.", "ro.mi.os.", "ro.vendor.miui.", "ro.product.mod_device", "ro.oplus.", "ro.vendor.oplus.", "ro.build.version.ota", "ro.boot.hwc", "ro.boot.hardware.revision", "ro.build.version.sdk_phone");
+    private static final java.util.Set<String> FOREIGN_PREFIXES = java.util.Set.of("ro.build.version.oneui", "ro.boot.warranty_bit", "ro.boot.flash.locked", "ro.csc.", "ro.vendor.samsung.", "ro.boot.sales.param", "ro.boot.carrierid", "ro.miui.", "ro.mi.os.", "ro.vendor.miui.", "ro.product.mod_device", "ro.oplus.", "ro.vendor.oplus.", "ro.build.version.ota", "ro.boot.hwc", "ro.boot.hardware.revision", "ro.build.version.sdk_phone");
 
     static {
         PROPS.put("ro.board.platform", "sun");
@@ -350,7 +350,8 @@ public class N4aPSpoofer implements IXposedHookLoadPackage {
             XposedBridge.hookAllMethods(list, "getCodecCount", new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
-                    // best-effort: callers usually follow with getCodecInfoAt; we filter there
+                    Integer c = (Integer) param.getResult();
+                    if (c != null && c > 4) param.setResult(c - 2); // rough reduction for dropped vendor codecs
                 }
             });
             XposedBridge.hookAllMethods(list, "getCodecInfoAt", new XC_MethodHook() {
@@ -400,39 +401,38 @@ public class N4aPSpoofer implements IXposedHookLoadPackage {
             });
         } catch (Throwable t) {}
 
-        // 5. Hide the spoof module package from PackageManager (QUERY_ALL_PACKAGES)
+        // 5. Hide the spoof module package from PackageManager
         try {
             Class<?> pm = XposedHelpers.findClass("android.app.ApplicationPackageManager", lpparam.classLoader);
-            XposedBridge.hookAllMethods(pm, "getInstalledPackages", new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
-                    Object result = param.getResult();
-                    if (result instanceof java.util.List) {
-                        java.util.List list = (java.util.List) result;
-                        list.removeIf(info -> {
-                            try {
-                                String pkg = (String) XposedHelpers.getObjectField(info, "packageName");
-                                return pkg != null && pkg.startsWith("com.mrx7014.");
-                            } catch (Throwable ignored) { return false; }
-                        });
+            java.util.function.Predicate<Object> isOurs = info -> {
+                try {
+                    String pkg = (String) XposedHelpers.getObjectField(info, "packageName");
+                    return pkg != null && pkg.startsWith("com.mrx7014.");
+                } catch (Throwable ignored) { return false; }
+            };
+            for (String method : new String[]{"getInstalledPackages", "getInstalledApplications"}) {
+                XposedBridge.hookAllMethods(pm, method, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        Object result = param.getResult();
+                        if (result instanceof java.util.List) {
+                            ((java.util.List) result).removeIf(isOurs);
+                        }
                     }
-                }
-            });
-            XposedBridge.hookAllMethods(pm, "getInstalledApplications", new XC_MethodHook() {
-                @Override
-                protected void afterHookedMethod(MethodHookParam param) {
-                    Object result = param.getResult();
-                    if (result instanceof java.util.List) {
-                        java.util.List list = (java.util.List) result;
-                        list.removeIf(info -> {
-                            try {
-                                String pkg = (String) XposedHelpers.getObjectField(info, "packageName");
-                                return pkg != null && pkg.startsWith("com.mrx7014.");
-                            } catch (Throwable ignored) { return false; }
-                        });
+                });
+            }
+            // getPackageInfo / getApplicationInfo — return null for our package
+            for (String method : new String[]{"getPackageInfo", "getPackageInfoAsUser", "getApplicationInfo", "getApplicationInfoAsUser"}) {
+                XposedBridge.hookAllMethods(pm, method, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        if (param.args.length > 0 && param.args[0] instanceof String
+                                && ((String) param.args[0]).startsWith("com.mrx7014.")) {
+                            param.setResult(null);
+                        }
                     }
-                }
-            });
+                });
+            }
         } catch (Throwable t) {
             XposedBridge.log(TAG + "Failed to hide package: " + t);
         }
