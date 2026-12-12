@@ -98,6 +98,12 @@ Still visible: anything read from native code (`__system_property_get`, `fopen`)
 
 Every CI run uploads each device's APK and Magisk zip as build artifacts. Pushing a tag `v*` (e.g. `git tag v1.1.0 && git push origin v1.1.0`) also publishes them all as a GitHub Release.
 
+## Testing in Redroid
+
+`tools/redroid.sh <Device>-Spoofer [apk]` starts [Redroid](https://github.com/remote-android/redroid-doc) (Android 14 in Docker), installs the APK (building it if needed) and checks that the package is there. CI runs it for every device. It needs a Linux host whose kernel has binder (`sudo modprobe binder_linux devices=binder,hwbinder,vndbinder`, the module ships in `linux-modules-extra-$(uname -r)`). Docker Desktop on macOS has no binder, so use a Linux VM there. `KEEP=1` leaves the container running (`adb -s localhost:5555 shell`), and `REDROID_IMAGE` picks another Android version.
+
+Redroid has no Magisk/LSPosed, so this only checks that the APK installs, not the hooks or `system.prop`.
+
 ## Requirements
 - Rooted Android device with **Magisk**
 - **LSPosed** framework installed (Zygisk or a compatible LSPosed build)
