@@ -61,6 +61,8 @@ public class ${cls} implements IXposedHookLoadPackage {
     private static final ThreadLocal<Boolean> BYPASS = new ThreadLocal<>();
     private static File cacheDir;
     private static boolean hooked;
+    // 3. Prefixes belonging to other manufacturers — return empty so they don't leak
+    private static final java.util.Set<String> FOREIGN_PREFIXES = java.util.Set.of(${foreign_prefixes});
 
     static {
 ${puts}
@@ -74,6 +76,30 @@ ${puts}
         XposedBridge.log(TAG + "Hooking into: " + lpparam.packageName);
 
 ${sets}
+
+        // 1. Rebuild http.agent after spoofing Build fields (cached at process start before hooks)
+        try {
+            String release = Build.VERSION.RELEASE; // real value; SDK_INT/RELEASE must not be changed
+            String model = Build.MODEL != null ? Build.MODEL : "unknown";
+            String id = Build.ID != null ? Build.ID : "unknown";
+            final String ua = "Dalvik/2.1.0 (Linux; U; Android " + release + "; " + model + " Build/" + id + ")";
+            System.setProperty("http.agent", ua);
+            XposedHelpers.findAndHookMethod(System.class, "getProperty", String.class, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if ("http.agent".equals(param.args[0])) param.setResult(ua);
+                }
+            });
+            // Also the two-arg version
+            XposedHelpers.findAndHookMethod(System.class, "getProperty", String.class, String.class, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if ("http.agent".equals(param.args[0])) param.setResult(ua);
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Failed to fix http.agent: " + t);
+        }
 
         // SystemProperties.get / getInt / getLong from Java
         try {
@@ -137,7 +163,17 @@ ${sets}
 
     private static String prop(XC_MethodHook.MethodHookParam param) {
         if (param.args.length == 0 || !(param.args[0] instanceof String)) return null;
-        return PROPS.get((String) param.args[0]);
+        String key = (String) param.args[0];
+        String value = PROPS.get(key);
+        if (value != null) return value;
+        // 3. Hide foreign manufacturer namespaces (real host props leak)
+        if (isForeign(key)) return "";
+        return null;
+    }
+
+    private static boolean isForeign(String key) {
+        // Prefixes of manufacturers other than the target. Generated per device.
+        return FOREIGN_PREFIXES.stream().anyMatch(key::startsWith);
     }
 
     private static void hookFiles(ClassLoader cl) {
@@ -237,7 +273,14 @@ ${sets}
                 String value = eq > 0 && !line.startsWith("#") ? PROPS.get(line.substring(0, eq).trim()) : null;
                 lines.add(value != null ? line.substring(0, eq + 1) + value : line);
             }
-            // ".spoof" suffix: the copy itself must not match the build.prop check
+            // 5. Prefer memfd so the spoofed prop file is not on disk in cache/.spoofer
+            String mpath = memfdPath(lines);
+            if (mpath != null) {
+                File fake = new File(mpath);
+                FAKE_FILES.put(real.getPath(), fake);
+                return fake;
+            }
+            // fallback
             File fake = write(real.getPath().replace('/', '_') + ".spoof", lines);
             FAKE_FILES.put(real.getPath(), fake);
             return fake;
@@ -268,6 +311,26 @@ ${sets}
             return null;
         } finally {
             BYPASS.set(null);
+        }
+    }
+
+    private static final java.util.List<java.io.FileDescriptor> OPEN_FDS = new java.util.ArrayList<>();
+
+    private static String memfdPath(List<String> lines) {
+        try {
+            Class<?> os = Class.forName("android.system.Os");
+            java.lang.reflect.Method create = os.getMethod("memfd_create", String.class, int.class);
+            java.io.FileDescriptor fd = (java.io.FileDescriptor) create.invoke(null, "spoof", 0);
+            String content = String.join("\n", lines) + "\n";
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(fd)) {
+                fos.write(content.getBytes(StandardCharsets.UTF_8));
+            }
+            int num = (int) XposedHelpers.getIntField(fd, "descriptor");
+            OPEN_FDS.add(fd); // keep open
+            return "/proc/self/fd/" + num;
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "memfd failed, falling back to cache: " + t);
+            return null;
         }
     }
 
@@ -328,7 +391,40 @@ def derive(d, props):
         p.setdefault("ro.bootloader", p["ro.build.version.incremental"])  # e.g. S948BXXS2AZE2
     elif brand != "google" and "ro.build.fingerprint" in p:
         p.setdefault("ro.bootloader", "unknown")  # Qualcomm OEMs report "unknown"
+    # Point 2: also set the ro.boot.* variants that leak the real hardware
+    if "ro.hardware" in p:
+        p.setdefault("ro.boot.hardware", p["ro.hardware"])
+    if "ro.bootloader" in p:
+        p.setdefault("ro.boot.bootloader", p["ro.bootloader"])
+    # Common sku / hwc
+    if "ro.product.device" in p:
+        p.setdefault("ro.boot.hardware.sku", p["ro.product.device"])
+    if brand in ("xiaomi", "redmi", "poco") and "ro.boot.hwc" not in p:
+        p.setdefault("ro.boot.hwc", "GLOBAL")  # fallback; better from dump
     return dict(sorted(p.items()))
+
+def foreign_prefixes(brand):
+    """Namespaces of other manufacturers that should be emptied so they don't leak the real device."""
+    all_foreign = {
+        "samsung": ["ro.build.version.oneui", "ro.boot.warranty_bit", "ro.boot.flash.locked", "ro.csc.", "ro.vendor.samsung."],
+        "xiaomi": ["ro.miui.", "ro.mi.os.", "ro.vendor.miui.", "ro.product.mod_device"],
+        "redmi": ["ro.miui.", "ro.mi.os.", "ro.vendor.miui."],
+        "poco": ["ro.miui.", "ro.mi.os.", "ro.vendor.miui."],
+        "oneplus": ["ro.oplus.", "ro.vendor.oplus.", "ro.build.version.ota", "ro.boot.hwc"],
+        "oplus": ["ro.oplus.", "ro.vendor.oplus.", "ro.build.version.ota"],
+        "google": ["ro.boot.hardware.revision", "ro.build.version.sdk_phone"],  # less critical
+    }
+    # Everything except the target's own prefixes
+    own = set()
+    for b, prefs in all_foreign.items():
+        if b == brand or (brand == "oneplus" and b == "oplus"):
+            own.update(prefs)
+    foreign = []
+    for prefs in all_foreign.values():
+        for pref in prefs:
+            if pref not in own and pref not in foreign:
+                foreign.append(pref)
+    return foreign
 
 def device_name(d, props):
     """Default name in Settings / Bluetooth: marketname, else the title without Samsung's/Google's brand."""
@@ -362,8 +458,11 @@ def main():
         java = app / f"src/main/java/com/mrx7014/{pkg}/{cls}.java"
         java.parent.mkdir(parents=True, exist_ok=True)
         header = TEMPLATE_HEADER if not java.exists() else java.read_text()[:java.read_text().index("package ")]
+        brand = props.get("ro.product.brand", "").lower()
+        foreign = foreign_prefixes(brand)
         java.write_text(JAVA.substitute(
             header=header, pkg=pkg, cls=cls, source=d["source"], device_name=q(device_name(d, props)),
+            foreign_prefixes=", ".join(q(pref) for pref in foreign),
             puts="\n".join(f"        PROPS.put({q(k)}, {q(v)});" for k, v in props.items()),
             sets="\n".join([f"        set({c}.class, {q(f)}, {q(p)});" for c, f, p in BUILD_FIELDS if p in props]
                            + (['        setTime("ro.build.date.utc");'] if "ro.build.date.utc" in props else []))))

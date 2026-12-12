@@ -66,9 +66,10 @@ def runtime(p):
 
 KEEP = re.compile(r"^ro\.(product\.((system|system_ext|product|vendor|odm)\.)?(brand|device|manufacturer|model|name|marketname|cert)"
                   r"|product\.\w+_for_attestation|product\.mod_device|product\.board|board\.platform|soc\.(manufacturer|model)"
-                  r"|build\.(fingerprint|id|display\.id|version\.incremental|version\.security_patch|tags|type|PDA|changelist|date|date\.utc|user|host|description|flavor|product)"
+                  r"|build\.(fingerprint|id|display\.id|version\.incremental|version\.security_patch|tags|type|PDA|changelist|date|date\.utc|user|host|description|flavor|product|version\.oneui)"
                   r"|(system|system_ext|product|vendor|odm|bootimage)\.build\.fingerprint"
-                  r"|mi\.os\.version\.(name|code|incremental)|vendor\.oplus\.market\.(name|enname))$")
+                  r"|miui\.|mi\.os\.|oplus\.|vendor\.oplus\.|vendor\.miui\."
+                  r"|mi\.os\.version\.(name|code|incremental)|vendor\.oplus\.market\.(name|enname)|boot\.(hardware|bootloader|hardware\.sku|hwc))$")
 
 BETA = re.compile(r"DPP|-DP\d|beta|\.PRE|Baklava|CinnamonBun|-user-[A-Z][a-z]", re.I)
 
