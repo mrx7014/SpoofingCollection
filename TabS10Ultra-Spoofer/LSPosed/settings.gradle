@@ -13,5 +13,5 @@ dependencyResolutionManagement {
         maven { url 'https://api.xposed.info'}
     }
 }
-rootProject.name = "TabS10U-Spoofer"
+rootProject.name = "TabS10Ultra-Spoofer"
 include ':app'

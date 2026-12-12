@@ -13,5 +13,5 @@ dependencyResolutionManagement {
         maven { url 'https://api.xposed.info'}
     }
 }
-rootProject.name = "X17PM-Spoofer"
+rootProject.name = "Xiaomi17ProMax-Spoofer"
 include ':app'

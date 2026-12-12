@@ -7,36 +7,28 @@ on:
   workflow_dispatch:
 
 jobs:
+  generated:
+    name: Generated files match devices.json
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/generate.py
+      - name: Fail if generated files were edited by hand
+        run: git diff --exit-code || { echo "::error::Edit devices.json and run python3 tools/generate.py"; exit 1; }
+      - name: Device list for the build matrix
+        id: list
+        run: echo "devices=$(python3 -c 'import json; print(json.dumps(list(json.load(open("devices.json")))))')" >> "$GITHUB_OUTPUT"
+    outputs:
+      devices: ${{ steps.list.outputs.devices }}
+
   build:
     name: ${{ matrix.device_dir }}
+    needs: generated
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        device_dir:
-          - S26Ultra-Spoofer
-          - OnePlus15-Spoofer
-          - TabS10Ultra-Spoofer
-          - Pixel10ProXL-Spoofer
-          - PixelTablet-Spoofer
-          - Xiaomi17ProMax-Spoofer
-          - Nothing4aPro-Spoofer
-          - Xiaomi15-Spoofer
-          - Xiaomi15Ultra-Spoofer
-          - Xiaomi15T-Spoofer
-          - Xiaomi15TPro-Spoofer
-          - Xiaomi17-Spoofer
-          - Xiaomi17Ultra-Spoofer
-          - Xiaomi17T-Spoofer
-          - Xiaomi17TPro-Spoofer
-          - Xiaomi18Pro-Spoofer
-          - Xiaomi18ProMax-Spoofer
-          - PocoF9Pro-Spoofer
-          - PocoF9Ultra-Spoofer
-          - Leitzphone-Spoofer
-          - Pixel11Pro-Spoofer
-          - Pixel11ProXL-Spoofer
-          - Pixel11ProFold-Spoofer
+        device_dir: ${{ fromJson(needs.generated.outputs.devices) }}
 
     steps:
       - name: Checkout

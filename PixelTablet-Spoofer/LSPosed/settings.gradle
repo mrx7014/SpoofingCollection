@@ -13,5 +13,5 @@ dependencyResolutionManagement {
         maven { url 'https://api.xposed.info'}
     }
 }
-rootProject.name = "GooglePixelTablet-Spoofer"
+rootProject.name = "PixelTablet-Spoofer"
 include ':app'

@@ -11,6 +11,7 @@ Each sub-project targets a specific device profile and ships two components:
 2. **LSPosed Module** — an Xposed hook (loaded through LSPosed) that intercepts and overrides device-identifying API calls (`Build.MODEL`, `Build.MANUFACTURER`, etc.) at runtime, for apps that read these values programmatically instead of relying on system properties alone.
 
 ## Included Device Profiles
+<!-- devices:start -->
 | Folder | Target Device | Package |
 |---|---|---|
 | `S26Ultra-Spoofer` | Samsung Galaxy S26 Ultra | `com.mrx7014.s26uspoofer` |
@@ -36,6 +37,7 @@ Each sub-project targets a specific device profile and ships two components:
 | `Pixel11Pro-Spoofer` | Pixel 11 Pro | `com.mrx7014.p11pspoofer` |
 | `Pixel11ProXL-Spoofer` | Pixel 11 Pro XL | `com.mrx7014.p11xlspoofer` |
 | `Pixel11ProFold-Spoofer` | Pixel 11 Pro Fold | `com.mrx7014.p11fspoofer` |
+<!-- devices:end -->
 
 ## Repository Structure
 
@@ -73,6 +75,8 @@ All spoofed values live in [`devices.json`](devices.json). `Module/system.prop` 
 ```bash
 python3 tools/generate.py
 ```
+
+**Adding a device:** add an entry to `devices.json` (`title`, `package`, `class`, `module`, and either a `dump` target or manual `props`), then run `tools/fetch_profiles.py` (if it has a `dump`) and `tools/generate.py`. The folder, Magisk module, LSPosed project and README table are generated; CI picks the device up from `devices.json`.
 
 Profiles with a `dump` entry are taken from real firmware dumps on [dumps.tadiphone.dev](https://dumps.tadiphone.dev): `tools/fetch_profiles.py` reads the device's `build.prop` files and replicates what `init` does at boot (partition load order, Xiaomi per-SKU odm props, `ro.product.*` source order, derived `ro.build.fingerprint`), so the values match `getprop` on the real device. To refresh them:
 

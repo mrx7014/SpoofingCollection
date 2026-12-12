@@ -1,5 +1,16 @@
 {
   "S26Ultra-Spoofer": {
+    "title": "Samsung Galaxy S26 Ultra",
+    "package": "s26uspoofer",
+    "class": "S26USpoofer",
+    "module": {
+      "id": "S26U_Spoofer",
+      "name": "S26Ultra Spoofer",
+      "version": "v1.0.0-R",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to S26Ultra"
+    },
     "dump": {
       "repo": "dumps/samsung/m3q",
       "model": "SM-S948B"
@@ -57,6 +68,17 @@
     }
   },
   "OnePlus15-Spoofer": {
+    "title": "OnePlus 15",
+    "package": "oplus15spoofer",
+    "class": "OPlus15Spoofer",
+    "module": {
+      "id": "OP15_Spoofer",
+      "name": "OnePlus 15 Spoofer",
+      "version": "v1.0.0-R",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to OnePlus 15"
+    },
     "dump": {
       "repo": "dumps/oneplus/op611fl1"
     },
@@ -113,6 +135,17 @@
     }
   },
   "TabS10Ultra-Spoofer": {
+    "title": "Samsung Galaxy Tab S10 Ultra",
+    "package": "tabs10uspoofer",
+    "class": "TabS10USpoofer",
+    "module": {
+      "id": "TabS10Ultra_Spoofer",
+      "name": "TabS10Ultra Spoofer",
+      "version": "v1.0.0-R",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Galaxy Tab S10 Ultra"
+    },
     "source": "manual (no firmware dump found)",
     "approximate": true,
     "props": {
@@ -124,6 +157,17 @@
     }
   },
   "Pixel10ProXL-Spoofer": {
+    "title": "Google Pixel 10 Pro XL",
+    "package": "p10xlspoofer",
+    "class": "P10XLSpoofer",
+    "module": {
+      "id": "P10XL_Spoofer",
+      "name": "Pixel Spoofer",
+      "version": "v1.0.0-R",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Pixel 10 Pro XL"
+    },
     "dump": {
       "repo": "dumps/google/mustang"
     },
@@ -184,6 +228,17 @@
     }
   },
   "PixelTablet-Spoofer": {
+    "title": "Google Pixel Tablet",
+    "package": "gpxtabletspoofer",
+    "class": "GPXTabletSpoofer",
+    "module": {
+      "id": "PTAB_Spoofer",
+      "name": "Pixel Spoofer",
+      "version": "v1.0.0-R",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Pixel Tablet"
+    },
     "dump": {
       "repo": "dumps/google/tangorpro"
     },
@@ -239,6 +294,17 @@
     }
   },
   "Xiaomi17ProMax-Spoofer": {
+    "title": "Xiaomi 17 Pro Max",
+    "package": "x17pmspoofer",
+    "class": "X17PMSpoofer",
+    "module": {
+      "id": "X17PM_Spoofer",
+      "name": "Xiaomi 17 Pro Max Spoofer",
+      "version": "v1.0.0-R",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Xiaomi 17 Pro Max"
+    },
     "source": "manual (no firmware dump found)",
     "approximate": true,
     "props": {
@@ -250,6 +316,17 @@
     }
   },
   "Nothing4aPro-Spoofer": {
+    "title": "Nothing 4a Pro",
+    "package": "n4apspoofer",
+    "class": "N4aPSpoofer",
+    "module": {
+      "id": "N4aP_Spoofer",
+      "name": "Nothing 4a Pro Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Nothing Phone 4a Pro"
+    },
     "dump": {
       "repo": "dumps/nothing/froggerpro",
       "model": "A069P"
@@ -305,6 +382,17 @@
     }
   },
   "Xiaomi15-Spoofer": {
+    "title": "Xiaomi 15",
+    "package": "x15spoofer",
+    "class": "X15Spoofer",
+    "module": {
+      "id": "X15_Spoofer",
+      "name": "Xiaomi 15 Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Xiaomi 15"
+    },
     "dump": {
       "repo": "dumps/xiaomi/dada",
       "model": "24129PN74G",
@@ -374,6 +462,17 @@
     }
   },
   "Xiaomi15Ultra-Spoofer": {
+    "title": "Xiaomi 15 Ultra",
+    "package": "x15uspoofer",
+    "class": "X15USpoofer",
+    "module": {
+      "id": "X15U_Spoofer",
+      "name": "Xiaomi 15 Ultra Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Xiaomi 15 Ultra"
+    },
     "dump": {
       "repo": "dumps/xiaomi/xuanyuan",
       "model": "25010PN30G",
@@ -443,6 +542,17 @@
     }
   },
   "Xiaomi15T-Spoofer": {
+    "title": "Xiaomi 15T",
+    "package": "x15tspoofer",
+    "class": "X15TSpoofer",
+    "module": {
+      "id": "X15T_Spoofer",
+      "name": "Xiaomi 15T Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Xiaomi 15T"
+    },
     "dump": {
       "repo": "dumps/xiaomi/goya",
       "model": "25069PTEBG",
@@ -513,6 +623,17 @@
     }
   },
   "Xiaomi15TPro-Spoofer": {
+    "title": "Xiaomi 15T Pro",
+    "package": "x15tpspoofer",
+    "class": "X15TPSpoofer",
+    "module": {
+      "id": "X15TP_Spoofer",
+      "name": "Xiaomi 15T Pro Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Xiaomi 15T Pro"
+    },
     "dump": {
       "repo": "dumps/xiaomi/klimt",
       "model": "2506BPN68G",
@@ -583,6 +704,17 @@
     }
   },
   "Xiaomi17-Spoofer": {
+    "title": "Xiaomi 17",
+    "package": "x17spoofer",
+    "class": "X17Spoofer",
+    "module": {
+      "id": "X17_Spoofer",
+      "name": "Xiaomi 17 Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Xiaomi 17"
+    },
     "dump": {
       "repo": "dumps/xiaomi/pudding",
       "model": "25113PN0EG",
@@ -652,6 +784,17 @@
     }
   },
   "Xiaomi17Ultra-Spoofer": {
+    "title": "Xiaomi 17 Ultra",
+    "package": "x17uspoofer",
+    "class": "X17USpoofer",
+    "module": {
+      "id": "X17U_Spoofer",
+      "name": "Xiaomi 17 Ultra Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Xiaomi 17 Ultra"
+    },
     "dump": {
       "repo": "dumps/xiaomi/nezha",
       "model": "2512BPNDAG",
@@ -721,6 +864,17 @@
     }
   },
   "Xiaomi17T-Spoofer": {
+    "title": "Xiaomi 17T",
+    "package": "x17tspoofer",
+    "class": "X17TSpoofer",
+    "module": {
+      "id": "X17T_Spoofer",
+      "name": "Xiaomi 17T Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Xiaomi 17T"
+    },
     "source": "manual (no firmware dump found)",
     "approximate": true,
     "props": {
@@ -732,6 +886,17 @@
     }
   },
   "Xiaomi17TPro-Spoofer": {
+    "title": "Xiaomi 17T Pro",
+    "package": "x17tpspoofer",
+    "class": "X17TPSpoofer",
+    "module": {
+      "id": "X17TP_Spoofer",
+      "name": "Xiaomi 17T Pro Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Xiaomi 17T Pro"
+    },
     "source": "manual (no firmware dump found)",
     "approximate": true,
     "props": {
@@ -743,6 +908,17 @@
     }
   },
   "Xiaomi18Pro-Spoofer": {
+    "title": "Xiaomi 18 Pro",
+    "package": "x18pspoofer",
+    "class": "X18PSpoofer",
+    "module": {
+      "id": "X18P_Spoofer",
+      "name": "Xiaomi 18 Pro Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Xiaomi 18 Pro"
+    },
     "dump": {
       "repo": "dumps/xiaomi/hongkong",
       "model": "2609BPN61G",
@@ -812,6 +988,17 @@
     }
   },
   "Xiaomi18ProMax-Spoofer": {
+    "title": "Xiaomi 18 Pro Max",
+    "package": "x18pmspoofer",
+    "class": "X18PMSpoofer",
+    "module": {
+      "id": "X18PM_Spoofer",
+      "name": "Xiaomi 18 Pro Max Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Xiaomi 18 Pro Max"
+    },
     "dump": {
       "repo": "dumps/xiaomi/madrid",
       "model": "2611FPNFAG",
@@ -881,6 +1068,17 @@
     }
   },
   "PocoF9Pro-Spoofer": {
+    "title": "POCO F9 Pro",
+    "package": "pf9pspoofer",
+    "class": "PF9PSpoofer",
+    "module": {
+      "id": "PF9P_Spoofer",
+      "name": "POCO F9 Pro Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to POCO F9 Pro"
+    },
     "dump": {
       "repo": "dumps/redmi/athens",
       "model": "2607APCA5G",
@@ -951,6 +1149,17 @@
     }
   },
   "PocoF9Ultra-Spoofer": {
+    "title": "POCO F9 Ultra",
+    "package": "pf9uspoofer",
+    "class": "PF9USpoofer",
+    "module": {
+      "id": "PF9U_Spoofer",
+      "name": "POCO F9 Ultra Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to POCO F9 Ultra"
+    },
     "dump": {
       "repo": "dumps/redmi/songyuan",
       "model": "26077PC53G",
@@ -1021,6 +1230,17 @@
     }
   },
   "Leitzphone-Spoofer": {
+    "title": "Leica Leitzphone powered by Xiaomi",
+    "package": "leitzspoofer",
+    "class": "LeitzSpoofer",
+    "module": {
+      "id": "LEITZ_Spoofer",
+      "name": "Leica Leitzphone powered by Xiaomi Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Leica Leitzphone powered by Xiaomi"
+    },
     "dump": {
       "repo": "dumps/xiaomi/nezha",
       "model": "25128PNA1G"
@@ -1089,6 +1309,17 @@
     }
   },
   "Pixel11Pro-Spoofer": {
+    "title": "Pixel 11 Pro",
+    "package": "p11pspoofer",
+    "class": "P11PSpoofer",
+    "module": {
+      "id": "P11P_Spoofer",
+      "name": "Pixel 11 Pro Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Pixel 11 Pro"
+    },
     "dump": {
       "repo": "dumps/google/grizzly"
     },
@@ -1149,6 +1380,17 @@
     }
   },
   "Pixel11ProXL-Spoofer": {
+    "title": "Pixel 11 Pro XL",
+    "package": "p11xlspoofer",
+    "class": "P11XLSpoofer",
+    "module": {
+      "id": "P11XL_Spoofer",
+      "name": "Pixel 11 Pro XL Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Pixel 11 Pro XL"
+    },
     "source": "manual (no firmware dump found)",
     "approximate": true,
     "props": {
@@ -1160,6 +1402,17 @@
     }
   },
   "Pixel11ProFold-Spoofer": {
+    "title": "Pixel 11 Pro Fold",
+    "package": "p11fspoofer",
+    "class": "P11FSpoofer",
+    "module": {
+      "id": "P11F_Spoofer",
+      "name": "Pixel 11 Pro Fold Spoofer",
+      "version": "v1.0.0",
+      "versionCode": "100",
+      "author": "MRX7014",
+      "description": "Spoof your device to Pixel 11 Pro Fold"
+    },
     "source": "manual (no firmware dump found)",
     "approximate": true,
     "props": {
