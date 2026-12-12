@@ -18,62 +18,87 @@ package com.mrx7014.gpxtabletspoofer;
 import android.os.Build;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
+import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
 public class GPXTabletSpoofer implements IXposedHookLoadPackage {
 
+    private static final String MANUFACTURER = "Google";
+    private static final String BRAND = "google";
+    private static final String MODEL = "Pixel Tablet";
+    private static final String DEVICE = "tangopro";
+    private static final String PRODUCT = "tangopro";
+    private static final String NAME = "tangopro";
+    private static final String HARDWARE = "tangopro";
+    private static final String BOARD = "tangopro";
+
     @Override
-    public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) throws Throwable {        
+    public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) throws Throwable {
         XposedBridge.log("gpxtabletspoofer: Hooking into: " + lpparam.packageName);
 
-        // ro.product.manufacturer
-        XposedHelpers.setStaticObjectField(Build.class, "MANUFACTURER", "Google");
+        XposedHelpers.setStaticObjectField(Build.class, "MANUFACTURER", MANUFACTURER);
+        XposedHelpers.setStaticObjectField(Build.class, "BRAND", BRAND);
+        XposedHelpers.setStaticObjectField(Build.class, "MODEL", MODEL);
+        XposedHelpers.setStaticObjectField(Build.class, "DEVICE", DEVICE);
+        XposedHelpers.setStaticObjectField(Build.class, "PRODUCT", PRODUCT);
+        XposedHelpers.setStaticObjectField(Build.class, "HARDWARE", HARDWARE);
+        XposedHelpers.setStaticObjectField(Build.class, "BOARD", BOARD);
+        XposedHelpers.setStaticObjectField(Build.class, "ID", "AP3A.240905.015.A2");
+        XposedHelpers.setStaticObjectField(Build.class, "FINGERPRINT",
+            "google/tangopro/tangopro:15/AP3A.240905.015.A2/12345678:user/release-keys");
 
-        // ro.product.brand
-        XposedHelpers.setStaticObjectField(Build.class, "BRAND", "Google Pixel Tablet");
+        try {
+            Class<?> systemProperties = XposedHelpers.findClass("android.os.SystemProperties", lpparam.classLoader);
+            XposedBridge.hookAllMethods(systemProperties, "get", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
+                    if (param.args.length == 0 || !(param.args[0] instanceof String)) return;
+                    String key = (String) param.args[0];
+                    if (key == null) return;
 
-        // ro.product.device
-        XposedHelpers.setStaticObjectField(Build.class, "DEVICE", "tangopro");
-
-        // ro.product.system.device
-        XposedHelpers.setStaticObjectField(Build.class, "SYSTEM.DEVICE", "tangopro");
-
-        // ro.product.product
-        XposedHelpers.setStaticObjectField(Build.class, "PRODUCT", "tangopro");
-
-        // ro.product.name
-        XposedHelpers.setStaticObjectField(Build.class, "name", "tangopro");
-
-        // ro.product.system.name
-        XposedHelpers.setStaticObjectField(Build.class, "name", "tangopro");
-
-        // ro.product.vendor.name
-        XposedHelpers.setStaticObjectField(Build.class, "name", "tangopro");
-
-        // ro.product.system_ext.name
-        XposedHelpers.setStaticObjectField(Build.class, "name", "tangopro");
-
-        // ro.product.system.name
-        XposedHelpers.setStaticObjectField(Build.class, "SYSTEM.NAME", "tangopro");
-
-        // ro.product.vendor.name
-        XposedHelpers.setStaticObjectField(Build.class, "VENDOR.NAME", "tangopro");
-
-        // ro.product.system_ext.name
-        XposedHelpers.setStaticObjectField(Build.class, "SYSTEM_EXT.NAME", "tangopro");
-
-        // ro.system_ext.model
-        XposedHelpers.setStaticObjectField(Build.class, "SYSTEM_EXT.MODEL", "tangopro");
-
-        // ro.product.model
-        XposedHelpers.setStaticObjectField(Build.class, "PRODUCT.MODEL", "tangopro");
-
-        // ro.product.vendor.model
-        XposedHelpers.setStaticObjectField(Build.class, "VENDOR.MODEL", "tangopro");
-
-        // ro.product.system.model
-        XposedHelpers.setStaticObjectField(Build.class, "SYSTEM.MODEL", "tangopro");
+                    switch (key) {
+                        case "ro.product.manufacturer":
+                        case "ro.product.system.manufacturer":
+                        case "ro.product.product.manufacturer":
+                        case "ro.system.manufacturer":
+                        case "ro.product.manufacturer_for_attestation":
+                            param.setResult(MANUFACTURER);
+                            break;
+                        case "ro.product.brand":
+                        case "ro.product.system.brand":
+                        case "ro.product.brand_for_attestation":
+                            param.setResult(BRAND);
+                            break;
+                        case "ro.product.model":
+                        case "ro.product.product.model":
+                        case "ro.product.system.model":
+                        case "ro.product.vendor.model":
+                        case "ro.product.model_for_attestation":
+                            param.setResult(MODEL);
+                            break;
+                        case "ro.product.device":
+                        case "ro.product.system.device":
+                        case "ro.product.product.device":
+                        case "ro.product.device_for_attestation":
+                            param.setResult(DEVICE);
+                            break;
+                        case "ro.product.name":
+                        case "ro.product.system.name":
+                        case "ro.product.product.name":
+                        case "ro.product.name_for_attestation":
+                            param.setResult(NAME);
+                            break;
+                        case "ro.product.board":
+                        case "ro.board.platform":
+                            param.setResult(BOARD);
+                            break;
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log("gpxtabletspoofer: Failed to hook SystemProperties: " + t);
+        }
     }
 }
