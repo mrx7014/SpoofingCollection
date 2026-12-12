@@ -267,28 +267,27 @@ public class X18PMSpoofer implements IXposedHookLoadPackage {
             XposedHelpers.findAndHookMethod(Build.class, "getRadioVersion", XC_MethodReplacement.returnConstant(PROPS.getOrDefault("gsm.version.baseband", "")));
         } catch (Throwable t) {}
 
-        // SystemProperties.find (API 30+)
+        // SystemProperties.find (API 30+): return Optional.of(spoofed) when we have a value
         try {
             Class<?> sp = XposedHelpers.findClass("android.os.SystemProperties", lpparam.classLoader);
+            Class<?> optional = Class.forName("java.util.Optional");
+            java.lang.reflect.Method of = optional.getMethod("of", Object.class);
+            java.lang.reflect.Method empty = optional.getMethod("empty");
             XposedBridge.hookAllMethods(sp, "find", new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
-                    Object opt = param.getResult();
-                    if (opt == null) return;
+                    if (param.args.length == 0 || !(param.args[0] instanceof String)) return;
+                    String key = (String) param.args[0];
+                    String spoofed = propForKey(key);
+                    if (spoofed == null) return;
                     try {
-                        Object val = XposedHelpers.callMethod(opt, "get");
-                        if (val instanceof String) {
-                            String key = (String) param.args[0];
-                            String spoofed = propForKey(key);
-                            if (spoofed != null) {
-                                // Replace the Optional content if possible, or just log
-                                XposedHelpers.callMethod(opt, "orElse", spoofed); // best effort
-                            }
-                        }
+                        param.setResult(spoofed.isEmpty() ? empty.invoke(null) : of.invoke(null, spoofed));
                     } catch (Throwable ignored) {}
                 }
             });
-        } catch (Throwable t) {}
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "Failed to hook SystemProperties.find: " + t);
+        }
 
         // PackageManager.hasSystemFeature
         try {
@@ -335,6 +334,43 @@ public class X18PMSpoofer implements IXposedHookLoadPackage {
                 protected void beforeHookedMethod(MethodHookParam param) {
                     String vendor = targetSensorVendor();
                     if (vendor != null) param.setResult(vendor);
+                }
+            });
+        } catch (Throwable t) {}
+
+        // MediaCodecList: hide SoC-specific codec names (c2.qti.* / c2.mtk.* etc.)
+        try {
+            Class<?> list = XposedHelpers.findClass("android.media.MediaCodecList", lpparam.classLoader);
+            XposedBridge.hookAllMethods(list, "getCodecInfos", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    Object[] infos = (Object[]) param.getResult();
+                    if (infos == null) return;
+                    java.util.List<Object> kept = new java.util.ArrayList<>();
+                    for (Object info : infos) {
+                        try {
+                            String name = (String) XposedHelpers.callMethod(info, "getName");
+                            if (name != null && (name.startsWith("c2.qti.") || name.startsWith("c2.mtk.") || name.startsWith("OMX.qcom.") || name.startsWith("OMX.MTK.")))
+                                continue; // drop vendor-specific
+                        } catch (Throwable ignored) {}
+                        kept.add(info);
+                    }
+                    param.setResult(kept.toArray(new Object[0]));
+                }
+            });
+        } catch (Throwable t) {}
+
+        // InputDevice.getName — touchscreen names often leak manufacturer
+        try {
+            Class<?> id = XposedHelpers.findClass("android.view.InputDevice", lpparam.classLoader);
+            XposedBridge.hookAllMethods(id, "getName", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    String brand = PROPS.getOrDefault("ro.product.brand", "").toLowerCase();
+                    if (brand.equals("google")) param.setResult("fts_ts");
+                    else if (brand.equals("samsung")) param.setResult("sec_touchscreen");
+                    else if (brand.equals("xiaomi") || brand.equals("redmi") || brand.equals("poco")) param.setResult("xiaomi-touch");
+                    else if (brand.equals("oneplus")) param.setResult("goodix_ts");
                 }
             });
         } catch (Throwable t) {}
