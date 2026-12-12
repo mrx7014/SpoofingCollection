@@ -18,62 +18,87 @@ package com.mrx7014.x17pmspoofer;
 import android.os.Build;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
+import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
 public class X17PMSpoofer implements IXposedHookLoadPackage {
 
+    private static final String MANUFACTURER = "Xiaomi";
+    private static final String BRAND = "Xiaomi";
+    private static final String MODEL = "24117PN7DG";
+    private static final String DEVICE = "missi";
+    private static final String PRODUCT = "missi";
+    private static final String NAME = "missi";
+    private static final String HARDWARE = "qcom";
+    private static final String BOARD = "missi";
+
     @Override
-    public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) throws Throwable {        
+    public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) throws Throwable {
         XposedBridge.log("x17pmspoofer: Hooking into: " + lpparam.packageName);
 
-        // ro.product.manufacturer
-        XposedHelpers.setStaticObjectField(Build.class, "MANUFACTURER", "Xiaomi");
+        XposedHelpers.setStaticObjectField(Build.class, "MANUFACTURER", MANUFACTURER);
+        XposedHelpers.setStaticObjectField(Build.class, "BRAND", BRAND);
+        XposedHelpers.setStaticObjectField(Build.class, "MODEL", MODEL);
+        XposedHelpers.setStaticObjectField(Build.class, "DEVICE", DEVICE);
+        XposedHelpers.setStaticObjectField(Build.class, "PRODUCT", PRODUCT);
+        XposedHelpers.setStaticObjectField(Build.class, "HARDWARE", HARDWARE);
+        XposedHelpers.setStaticObjectField(Build.class, "BOARD", BOARD);
+        XposedHelpers.setStaticObjectField(Build.class, "ID", "AP3A.240905.015.A2");
+        XposedHelpers.setStaticObjectField(Build.class, "FINGERPRINT",
+            "Xiaomi/missi/missi:15/AP3A.240905.015.A2/V816.0.1.0.UNCMIXM:user/release-keys");
 
-        // ro.product.brand
-        XposedHelpers.setStaticObjectField(Build.class, "BRAND", "Xiaomi 17 Pro Max");
+        try {
+            Class<?> systemProperties = XposedHelpers.findClass("android.os.SystemProperties", lpparam.classLoader);
+            XposedBridge.hookAllMethods(systemProperties, "get", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
+                    if (param.args.length == 0 || !(param.args[0] instanceof String)) return;
+                    String key = (String) param.args[0];
+                    if (key == null) return;
 
-        // ro.product.device
-        XposedHelpers.setStaticObjectField(Build.class, "DEVICE", "missi");
-
-        // ro.product.system.device
-        XposedHelpers.setStaticObjectField(Build.class, "SYSTEM.DEVICE", "missi");
-
-        // ro.product.product
-        XposedHelpers.setStaticObjectField(Build.class, "PRODUCT", "missi");
-
-        // ro.product.name
-        XposedHelpers.setStaticObjectField(Build.class, "name", "missi");
-
-        // ro.product.system.name
-        XposedHelpers.setStaticObjectField(Build.class, "name", "missi");
-
-        // ro.product.vendor.name
-        XposedHelpers.setStaticObjectField(Build.class, "name", "missi");
-
-        // ro.product.system_ext.name
-        XposedHelpers.setStaticObjectField(Build.class, "name", "missi");
-
-        // ro.product.system.name
-        XposedHelpers.setStaticObjectField(Build.class, "SYSTEM.NAME", "missi");
-
-        // ro.product.vendor.name
-        XposedHelpers.setStaticObjectField(Build.class, "VENDOR.NAME", "missi");
-
-        // ro.product.system_ext.name
-        XposedHelpers.setStaticObjectField(Build.class, "SYSTEM_EXT.NAME", "missi");
-
-        // ro.system_ext.model
-        XposedHelpers.setStaticObjectField(Build.class, "SYSTEM_EXT.MODEL", "missi");
-
-        // ro.product.model
-        XposedHelpers.setStaticObjectField(Build.class, "PRODUCT.MODEL", "missi");
-
-        // ro.product.vendor.model
-        XposedHelpers.setStaticObjectField(Build.class, "VENDOR.MODEL", "missi");
-
-        // ro.product.system.model
-        XposedHelpers.setStaticObjectField(Build.class, "SYSTEM.MODEL", "missi");
+                    switch (key) {
+                        case "ro.product.manufacturer":
+                        case "ro.product.system.manufacturer":
+                        case "ro.product.product.manufacturer":
+                        case "ro.system.manufacturer":
+                        case "ro.product.manufacturer_for_attestation":
+                            param.setResult(MANUFACTURER);
+                            break;
+                        case "ro.product.brand":
+                        case "ro.product.system.brand":
+                        case "ro.product.brand_for_attestation":
+                            param.setResult(BRAND);
+                            break;
+                        case "ro.product.model":
+                        case "ro.product.product.model":
+                        case "ro.product.system.model":
+                        case "ro.product.vendor.model":
+                        case "ro.product.model_for_attestation":
+                            param.setResult(MODEL);
+                            break;
+                        case "ro.product.device":
+                        case "ro.product.system.device":
+                        case "ro.product.product.device":
+                        case "ro.product.device_for_attestation":
+                            param.setResult(DEVICE);
+                            break;
+                        case "ro.product.name":
+                        case "ro.product.system.name":
+                        case "ro.product.product.name":
+                        case "ro.product.name_for_attestation":
+                            param.setResult(NAME);
+                            break;
+                        case "ro.product.board":
+                        case "ro.board.platform":
+                            param.setResult(BOARD);
+                            break;
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log("x17pmspoofer: Failed to hook SystemProperties: " + t);
+        }
     }
 }
