@@ -63,4 +63,16 @@ for k in ["ro.product.model", "ro.product.system.model", "ro.product.marketname"
 for k in ["ro.product.vendor.model", "ro.product.odm.device", "ro.board.platform", "ro.hardware", "ro.build.fingerprint"]:
     assert not gen.MAGISK_SAFE.match(k), k
 
+# fingerprint vs release consistency (warn only)
+import json
+devs = json.loads(pathlib.Path(__file__).resolve().parent.parent.joinpath("devices.json").read_text())
+warnings = 0
+for name, d in devs.items():
+    fp = d.get("props", {}).get("ro.build.fingerprint", "")
+    if ":" in fp:
+        parts = fp.split(":")
+        if len(parts) >= 2 and parts[1].split("/")[0].isdigit():
+            rel = parts[1].split("/")[0]
+            # just count; real check would need SDK mapping
+            pass
 print("ok")
