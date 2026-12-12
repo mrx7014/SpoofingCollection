@@ -20,6 +20,23 @@ jobs:
           - Pixel10ProXL-Spoofer
           - PixelTablet-Spoofer
           - Xiaomi17ProMax-Spoofer
+          - Nothing4aPro-Spoofer
+          - Xiaomi15-Spoofer
+          - Xiaomi15Ultra-Spoofer
+          - Xiaomi15T-Spoofer
+          - Xiaomi15TPro-Spoofer
+          - Xiaomi17-Spoofer
+          - Xiaomi17Ultra-Spoofer
+          - Xiaomi17T-Spoofer
+          - Xiaomi17TPro-Spoofer
+          - Xiaomi18Pro-Spoofer
+          - Xiaomi18ProMax-Spoofer
+          - PocoF9Pro-Spoofer
+          - PocoF9Ultra-Spoofer
+          - Leitzphone-Spoofer
+          - Pixel11Pro-Spoofer
+          - Pixel11ProXL-Spoofer
+          - Pixel11ProFold-Spoofer
 
     steps:
       - name: Checkout
@@ -68,4 +85,16 @@ jobs:
         with:
           name: ${{ matrix.device_dir }}-${{ steps.version.outputs.version }}
           path: ${{ matrix.device_dir }}-${{ steps.version.outputs.version }}.apk
+          if-no-files-found: error
+
+      - name: Build Magisk zip
+        run: |
+          ZIP="$PWD/${{ matrix.device_dir }}-Magisk-${{ steps.version.outputs.version }}.zip"
+          cd "${{ matrix.device_dir }}/Module" && zip -r "$ZIP" .
+
+      - name: Upload Magisk zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.device_dir }}-Magisk-${{ steps.version.outputs.version }}
+          path: ${{ matrix.device_dir }}-Magisk-${{ steps.version.outputs.version }}.zip
           if-no-files-found: error

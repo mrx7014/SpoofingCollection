@@ -17,7 +17,23 @@ Each sub-project targets a specific device profile and ships two components:
 | `Pixel10ProXL-Spoofer` | Google Pixel 10 Pro XL | `com.mrx7014.p10xlspoofer` |
 | `PixelTablet-Spoofer` | Google Pixel Tablet | `com.mrx7014.gpxtabletspoofer` |
 | `Xiaomi17ProMax-Spoofer` | Xiaomi 17 Pro Max | `com.mrx7014.x17pmspoofer` |
-| `Nothing4aPro-Spoofer` | Nothing 4a Pro | `Coming Soon (LSPosed)` |
+| `Nothing4aPro-Spoofer` | Nothing 4a Pro | `com.mrx7014.n4apspoofer` |
+| `Xiaomi15-Spoofer` | Xiaomi 15 | `com.mrx7014.x15spoofer` |
+| `Xiaomi15Ultra-Spoofer` | Xiaomi 15 Ultra | `com.mrx7014.x15uspoofer` |
+| `Xiaomi15T-Spoofer` | Xiaomi 15T | `com.mrx7014.x15tspoofer` |
+| `Xiaomi15TPro-Spoofer` | Xiaomi 15T Pro | `com.mrx7014.x15tpspoofer` |
+| `Xiaomi17-Spoofer` | Xiaomi 17 | `com.mrx7014.x17spoofer` |
+| `Xiaomi17Ultra-Spoofer` | Xiaomi 17 Ultra | `com.mrx7014.x17uspoofer` |
+| `Xiaomi17T-Spoofer` | Xiaomi 17T | `com.mrx7014.x17tspoofer` |
+| `Xiaomi17TPro-Spoofer` | Xiaomi 17T Pro | `com.mrx7014.x17tpspoofer` |
+| `Xiaomi18Pro-Spoofer` | Xiaomi 18 Pro | `com.mrx7014.x18pspoofer` |
+| `Xiaomi18ProMax-Spoofer` | Xiaomi 18 Pro Max | `com.mrx7014.x18pmspoofer` |
+| `PocoF9Pro-Spoofer` | POCO F9 Pro | `com.mrx7014.pf9pspoofer` |
+| `PocoF9Ultra-Spoofer` | POCO F9 Ultra | `com.mrx7014.pf9uspoofer` |
+| `Leitzphone-Spoofer` | Leica Leitzphone powered by Xiaomi | `com.mrx7014.leitzspoofer` |
+| `Pixel11Pro-Spoofer` | Pixel 11 Pro | `com.mrx7014.p11pspoofer` |
+| `Pixel11ProXL-Spoofer` | Pixel 11 Pro XL | `com.mrx7014.p11xlspoofer` |
+| `Pixel11ProFold-Spoofer` | Pixel 11 Pro Fold | `com.mrx7014.p11fspoofer` |
 
 ## Repository Structure
 
@@ -48,6 +64,29 @@ Each device folder follows the same layout:
     └── gradle/wrapper/
 ```
 
+## Device Profiles (`devices.json`)
+
+All spoofed values live in [`devices.json`](devices.json). `Module/system.prop` and the LSPosed hook classes are generated from it — edit `devices.json`, never the generated files:
+
+```bash
+python3 tools/generate.py
+```
+
+Profiles with a `dump` entry are taken from real firmware dumps on [dumps.tadiphone.dev](https://dumps.tadiphone.dev): `tools/fetch_profiles.py` reads the device's `build.prop` files and replicates what `init` does at boot (partition load order, Xiaomi per-SKU odm props, `ro.product.*` source order, derived `ro.build.fingerprint`), so the values match `getprop` on the real device. To refresh them:
+
+```bash
+python3 tools/fetch_profiles.py /tmp/dump-cache devices.json && python3 tools/generate.py
+```
+
+- `"approximate": false` — every value comes from one real release build.
+- `"approximate": true` — either no dump exists yet (only manufacturer/brand/model/device/name, filled in by hand), or the regional SKU file had to be taken from another region's ROM, so the fingerprint was never released as-is.
+
+What goes where:
+- **Magisk** (system-wide, also visible to native code): only identity props — `ro.product.*` (system/system_ext/product), `marketname`, `cert`, `mod_device`, `*_for_attestation`. Vendor/odm, board and build/fingerprint props stay real, because HALs and OTA rely on them.
+- **LSPosed** (only in the apps you scope): everything in the profile — `Build.*` fields including `FINGERPRINT`, `BOARD`, `SOC_*`, `VERSION.INCREMENTAL`/`SECURITY_PATCH`, and every prop through `SystemProperties.get`. Don't scope Google Play Services: a foreign fingerprint there conflicts with Play Integrity fixes.
+
+Not spoofable by props: hardware key attestation, GPU (`GL_RENDERER`), `/proc/cpuinfo`, screen, sensors, `Build.VERSION.SDK_INT`.
+
 ## Requirements
 - Rooted Android device with **Magisk**
 - **LSPosed** framework installed (Zygisk or a compatible LSPosed build)
@@ -55,12 +94,12 @@ Each device folder follows the same layout:
 
 ## Installation
 **Magisk module:**
-1. Zip the contents of `Module/` (not the `Module` folder itself).
+1. Download `<Device>-Spoofer-Magisk-<version>.zip` from the GitHub Actions artifacts, or zip the contents of `Module/` yourself (not the `Module` folder itself).
 2. Flash the zip via Magisk Manager → Modules → Install from storage.
 3. Reboot.
 
 **LSPosed module:**
-1. Build or download the APK for the target device profile.
+1. Download `<Device>-Spoofer-<version>.apk` from the GitHub Actions artifacts, or build it with `./gradlew assembleRelease`.
 2. Install the APK on your device.
 3. Enable it inside the LSPosed Manager app and select the target scope (system framework / specific apps).
 4. Reboot or force-stop the scoped apps for the hook to take effect.
