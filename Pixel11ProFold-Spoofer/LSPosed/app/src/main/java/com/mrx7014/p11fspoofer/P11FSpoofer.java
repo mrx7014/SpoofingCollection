@@ -435,6 +435,33 @@ public class P11FSpoofer implements IXposedHookLoadPackage {
                     }
                 });
             }
+            // queryIntentActivities / resolveActivity — filter our package from results
+            for (String method : new String[]{"queryIntentActivities", "queryIntentActivitiesAsUser", "resolveActivity", "resolveActivityAsUser"}) {
+                XposedBridge.hookAllMethods(pm, method, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        Object result = param.getResult();
+                        if (result instanceof java.util.List) {
+                            ((java.util.List) result).removeIf(ri -> {
+                                try {
+                                    Object ai = XposedHelpers.getObjectField(ri, "activityInfo");
+                                    if (ai == null) return false;
+                                    String pkg = (String) XposedHelpers.getObjectField(ai, "packageName");
+                                    return pkg != null && pkg.startsWith("com.mrx7014.");
+                                } catch (Throwable ignored) { return false; }
+                            });
+                        } else if (result != null) {
+                            try {
+                                Object ai = XposedHelpers.getObjectField(result, "activityInfo");
+                                if (ai != null) {
+                                    String pkg = (String) XposedHelpers.getObjectField(ai, "packageName");
+                                    if (pkg != null && pkg.startsWith("com.mrx7014.")) param.setResult(null);
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                    }
+                });
+            }
         } catch (Throwable t) {
             XposedBridge.log(TAG + "Failed to hide package: " + t);
         }
@@ -588,6 +615,8 @@ public class P11FSpoofer implements IXposedHookLoadPackage {
         String brand = PROPS.getOrDefault("ro.product.brand", "").toLowerCase();
         if (brand.equals("google")) return "BMI323 Accelerometer";
         if (brand.equals("samsung")) return "LSM6DSO Accelerometer";
+        if (brand.equals("xiaomi") || brand.equals("redmi") || brand.equals("poco")) return "bmi270 Accelerometer";
+        if (brand.equals("oneplus")) return "bmi3xx Accelerometer";
         return null;
     }
 
