@@ -130,3 +130,15 @@ Redroid has no Magisk/LSPosed, so this only checks that the APK installs, not th
 
 ## License
 Specify a license here (e.g., MIT) if you intend to open-source this publicly.
+
+
+## Redroid (multi-device on a server)
+
+Generate a `docker-compose.redroid.yml` with one service per profile:
+
+```bash
+python3 tools/redroid/generate_compose.py
+docker compose -f docker-compose.redroid.yml up -d
+```
+
+See `tools/redroid/README.md` for details.
