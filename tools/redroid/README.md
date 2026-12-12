@@ -36,3 +36,18 @@ Each service mounts `<Device>-Spoofer/Module` into `/data/adb/modules/<short>`.
 - Only identity props from the Magisk module are applied unless LSPosed is also running.
 - Do not expose ADB ports publicly without authentication.
 - Screen size / DPI can be adjusted in the generator or by editing the compose file.
+
+
+## Web access
+
+Generate a dashboard + scrcpy-web proxies:
+
+```bash
+python3 tools/redroid/generate_web.py
+docker compose -f docker-compose.web.yml up -d
+```
+
+- Dashboard: http://<server>:8080
+- Each device gets a scrcpy-web port starting at 8000
+
+The HTML dashboard automatically uses the current hostname for links.

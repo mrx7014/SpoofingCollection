@@ -141,4 +141,4 @@ python3 tools/redroid/generate_compose.py
 docker compose -f docker-compose.redroid.yml up -d
 ```
 
-See `tools/redroid/README.md` for details.
+See `tools/redroid/README.md` for details. For browser access run `python3 tools/redroid/generate_web.py` and `docker compose -f docker-compose.web.yml up -d` (dashboard on :8080).
