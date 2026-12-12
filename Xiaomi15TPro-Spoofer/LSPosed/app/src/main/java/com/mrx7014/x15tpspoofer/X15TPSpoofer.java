@@ -119,6 +119,8 @@ public class X15TPSpoofer implements IXposedHookLoadPackage {
         PROPS.put("ro.product.vendor.marketname", "Xiaomi 15T Pro");
         PROPS.put("ro.product.vendor.model", "2506BPN68G");
         PROPS.put("ro.product.vendor.name", "klimt_global");
+        PROPS.put("ro.soc.manufacturer", "Mediatek");
+        PROPS.put("ro.soc.model", "MT6991");
         PROPS.put("ro.system.build.fingerprint", "Xiaomi/missi/missi:15/AP3A.240905.015.A2/OS2.0.201.0.VOSJPXM:user/release-keys");
         PROPS.put("ro.system_ext.build.fingerprint", "Xiaomi/missi/missi:15/AP3A.240905.015.A2/OS2.0.201.0.VOSJPXM:user/release-keys");
         PROPS.put("ro.vendor.build.fingerprint", "Xiaomi/klimt_global/klimt:15/AP3A.240905.015.A2/OS2.0.201.0.VOSJPXM:user/release-keys");
@@ -155,6 +157,8 @@ public class X15TPSpoofer implements IXposedHookLoadPackage {
         set(Build.class, "DISPLAY", "ro.build.display.id");
         set(Build.class, "TAGS", "ro.build.tags");
         set(Build.class, "TYPE", "ro.build.type");
+        set(Build.class, "SOC_MANUFACTURER", "ro.soc.manufacturer");
+        set(Build.class, "SOC_MODEL", "ro.soc.model");
         set(Build.class, "BOOTLOADER", "ro.bootloader");
         set(Build.class, "USER", "ro.build.user");
         set(Build.class, "HOST", "ro.build.host");

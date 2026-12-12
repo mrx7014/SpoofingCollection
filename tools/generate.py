@@ -657,7 +657,22 @@ def expand(props):
 TEMPLATE_HEADER = (ROOT / "S26Ultra-Spoofer/LSPosed/app/src/main/java/com/mrx7014/s26uspoofer/S26USpoofer.java").read_text()
 TEMPLATE_HEADER = TEMPLATE_HEADER[:TEMPLATE_HEADER.index("package ")]  # GPL license header
 
-QCOM_PLATFORMS = {"sun", "canoe", "pineapple", "kalama", "taro", "lahaina", "kona", "volcano", "crow", "parrot", "cliffs"}
+QCOM_PLATFORMS = {"sun", "canoe", "pineapple", "kalama", "taro", "lahaina", "kona", "volcano", "crow", "parrot", "cliffs", "art"}
+# Common HLOS codename → (manufacturer, model) when the dump omits ro.soc.model
+PLATFORM_SOC = {
+    "canoe": ("QTI", "SM8850"),      # Snapdragon 8 Elite Gen 5
+    "sun": ("QTI", "SM8750"),        # Snapdragon 8 Elite
+    "pineapple": ("QTI", "SM8650"),  # Snapdragon 8 Gen 3
+    "kalama": ("QTI", "SM8550"),     # Snapdragon 8 Gen 2
+    "taro": ("QTI", "SM8450"),       # Snapdragon 8 Gen 1
+    "lahaina": ("QTI", "SM8350"),    # Snapdragon 888
+    "art": ("QTI", "SM8850"),        # placeholder, adjust if needed
+    "mt6899": ("Mediatek", "MT6899"),
+    "mt6991": ("Mediatek", "MT6991"),
+    "laguna": ("Google", "Tensor G5"),
+    "malibu": ("Google", "Tensor G6"),
+    "gs201": ("Google", "GS201"),
+}
 
 def derive(d, props):
     """Props no dump contains (set by the bootloader at boot), filled by each vendor's known convention."""
@@ -682,7 +697,12 @@ def derive(d, props):
         p.setdefault("ro.boot.product.hardware.sku", p["ro.product.device"])
     if brand in ("xiaomi", "redmi", "poco") and "ro.boot.hwc" not in p:
         p.setdefault("ro.boot.hwc", "GLOBAL")  # fallback; better from dump
-    # Baseband: leave real unless dump has it; apps notice mismatch with manufacturer
+    # Fill missing SoC identity from platform codename when the dump omitted it
+    plat = p.get("ro.board.platform", "")
+    if plat in PLATFORM_SOC:
+        manu, model = PLATFORM_SOC[plat]
+        p.setdefault("ro.soc.manufacturer", manu)
+        p.setdefault("ro.soc.model", model)
     return dict(sorted(p.items()))
 
 def foreign_prefixes(brand):

@@ -119,6 +119,7 @@ public class LeitzSpoofer implements IXposedHookLoadPackage {
         PROPS.put("ro.product.vendor.model", "Xiaomi for arm64");
         PROPS.put("ro.product.vendor.name", "mivendor_sm8850");
         PROPS.put("ro.soc.manufacturer", "QTI");
+        PROPS.put("ro.soc.model", "SM8850");
         PROPS.put("ro.system.build.fingerprint", "Android/generic_system/generic:17/CP2A.260605.016/OS3.0.330.9.XPACNXM:user/release-keys");
         PROPS.put("ro.system_ext.build.fingerprint", "Xiaomi/missi/missi:17/CP2A.260605.016/OS3.0.330.9.XPACNXM:user/release-keys");
         PROPS.put("ro.vendor.build.fingerprint", "Xiaomi/nezha/nezha:16/BQ2A.260225.001-BP2A.250705.008/OS3.0.330.9.XPACNXM:user/release-keys");
@@ -156,6 +157,7 @@ public class LeitzSpoofer implements IXposedHookLoadPackage {
         set(Build.class, "TAGS", "ro.build.tags");
         set(Build.class, "TYPE", "ro.build.type");
         set(Build.class, "SOC_MANUFACTURER", "ro.soc.manufacturer");
+        set(Build.class, "SOC_MODEL", "ro.soc.model");
         set(Build.class, "HARDWARE", "ro.hardware");
         set(Build.class, "BOOTLOADER", "ro.bootloader");
         set(Build.class, "USER", "ro.build.user");

@@ -119,6 +119,7 @@ public class X18PSpoofer implements IXposedHookLoadPackage {
         PROPS.put("ro.product.vendor.model", "Xiaomi for arm64");
         PROPS.put("ro.product.vendor.name", "mivendor_sm8950");
         PROPS.put("ro.soc.manufacturer", "QTI");
+        PROPS.put("ro.soc.model", "SM8850");
         PROPS.put("ro.system.build.fingerprint", "Xiaomi/missi/missi:17/CP2A.260605.016/17OS4.0.260915.190536796.QCPECN.S:user/release-keys");
         PROPS.put("ro.system_ext.build.fingerprint", "Xiaomi/missi/missi:17/CP2A.260605.016/17OS4.0.260915.190536796.QCPECN.S:user/release-keys");
         PROPS.put("ro.vendor.build.fingerprint", "Xiaomi/hongkong_eea/hongkong:17/CQ2A.260712.001-CP2A.260605.016/OS4.0.6.0.XFRCN:user/release-keys");
@@ -156,6 +157,7 @@ public class X18PSpoofer implements IXposedHookLoadPackage {
         set(Build.class, "TAGS", "ro.build.tags");
         set(Build.class, "TYPE", "ro.build.type");
         set(Build.class, "SOC_MANUFACTURER", "ro.soc.manufacturer");
+        set(Build.class, "SOC_MODEL", "ro.soc.model");
         set(Build.class, "HARDWARE", "ro.hardware");
         set(Build.class, "BOOTLOADER", "ro.bootloader");
         set(Build.class, "USER", "ro.build.user");

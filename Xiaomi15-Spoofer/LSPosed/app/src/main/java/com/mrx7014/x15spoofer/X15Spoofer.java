@@ -120,6 +120,7 @@ public class X15Spoofer implements IXposedHookLoadPackage {
         PROPS.put("ro.product.vendor.model", "Xiaomi for arm64");
         PROPS.put("ro.product.vendor.name", "mivendor");
         PROPS.put("ro.soc.manufacturer", "QTI");
+        PROPS.put("ro.soc.model", "SM8750");
         PROPS.put("ro.system.build.fingerprint", "Xiaomi/missi/missi:16/BP2A.250605.015/OS2.0.217.0.WOCMIXM:user/release-keys");
         PROPS.put("ro.system_ext.build.fingerprint", "Xiaomi/missi/missi:16/BP2A.250605.015/OS2.0.217.0.WOCMIXM:user/release-keys");
         PROPS.put("ro.vendor.build.fingerprint", "Xiaomi/dada_global/dada:15/AQ3A.250226.002/OS2.0.217.0.WOCMIXM:user/release-keys");
@@ -157,6 +158,7 @@ public class X15Spoofer implements IXposedHookLoadPackage {
         set(Build.class, "TAGS", "ro.build.tags");
         set(Build.class, "TYPE", "ro.build.type");
         set(Build.class, "SOC_MANUFACTURER", "ro.soc.manufacturer");
+        set(Build.class, "SOC_MODEL", "ro.soc.model");
         set(Build.class, "HARDWARE", "ro.hardware");
         set(Build.class, "BOOTLOADER", "ro.bootloader");
         set(Build.class, "USER", "ro.build.user");

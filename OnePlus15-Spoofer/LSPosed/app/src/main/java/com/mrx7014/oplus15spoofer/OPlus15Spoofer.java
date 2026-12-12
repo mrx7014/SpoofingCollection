@@ -107,6 +107,7 @@ public class OPlus15Spoofer implements IXposedHookLoadPackage {
         PROPS.put("ro.product.vendor.model", "CPH2747");
         PROPS.put("ro.product.vendor.name", "CPH2747");
         PROPS.put("ro.soc.manufacturer", "QTI");
+        PROPS.put("ro.soc.model", "SM8850");
         PROPS.put("ro.system.build.fingerprint", "oplus/ossi/ossi:16/BP2A.250605.015/1785498910198:user/release-keys");
         PROPS.put("ro.system_ext.build.fingerprint", "oplus/ossi/ossi:16/BP2A.250605.015/1785498910198:user/release-keys");
         PROPS.put("ro.vendor.build.fingerprint", "OnePlus/CPH2747/OP611FL1:16/BP2A.250605.015/B.R4T3.50c6369-2bb93d1-2bb93d2:user/release-keys");
@@ -145,6 +146,7 @@ public class OPlus15Spoofer implements IXposedHookLoadPackage {
         set(Build.class, "TAGS", "ro.build.tags");
         set(Build.class, "TYPE", "ro.build.type");
         set(Build.class, "SOC_MANUFACTURER", "ro.soc.manufacturer");
+        set(Build.class, "SOC_MODEL", "ro.soc.model");
         set(Build.class, "HARDWARE", "ro.hardware");
         set(Build.class, "BOOTLOADER", "ro.bootloader");
         set(Build.class, "USER", "ro.build.user");

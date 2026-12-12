@@ -105,6 +105,7 @@ public class N4aPSpoofer implements IXposedHookLoadPackage {
         PROPS.put("ro.product.vendor.model", "A069P");
         PROPS.put("ro.product.vendor.name", "FroggerPro");
         PROPS.put("ro.soc.manufacturer", "QTI");
+        PROPS.put("ro.soc.model", "SM8750");
         PROPS.put("ro.system.build.fingerprint", "qti/qssi_64/qssi_64:17/CQ2A.260522.002-CP2A.260605.016/2609021559:user/release-keys");
         PROPS.put("ro.system_ext.build.fingerprint", "qti/qssi_64/qssi_64:17/CQ2A.260522.002-CP2A.260605.016/2609021559:user/release-keys");
         PROPS.put("ro.vendor.build.fingerprint", "Nothing/FroggerPro/FroggerPro:15/AQ3A.250924.001/2609021559:user/release-keys");
@@ -142,6 +143,7 @@ public class N4aPSpoofer implements IXposedHookLoadPackage {
         set(Build.class, "TAGS", "ro.build.tags");
         set(Build.class, "TYPE", "ro.build.type");
         set(Build.class, "SOC_MANUFACTURER", "ro.soc.manufacturer");
+        set(Build.class, "SOC_MODEL", "ro.soc.model");
         set(Build.class, "HARDWARE", "ro.hardware");
         set(Build.class, "BOOTLOADER", "ro.bootloader");
         set(Build.class, "USER", "ro.build.user");

@@ -107,6 +107,7 @@ public class S26USpoofer implements IXposedHookLoadPackage {
         PROPS.put("ro.product.vendor.model", "SM-S948B");
         PROPS.put("ro.product.vendor.name", "m3qxxx");
         PROPS.put("ro.soc.manufacturer", "QTI");
+        PROPS.put("ro.soc.model", "SM8850");
         PROPS.put("ro.system.build.fingerprint", "samsung/m3qxxx/qssi_64:16/BP4A.251205.006/S948BXXS2AZE2:user/release-keys");
         PROPS.put("ro.system_ext.build.fingerprint", "samsung/m3qxxx/qssi_64:16/BP4A.251205.006/S948BXXS2AZE2:user/release-keys");
         PROPS.put("ro.vendor.build.fingerprint", "samsung/m3qxxx/m3q:16/BP2A.250605.031.A3/S948BXXS2AZE2:user/release-keys");
@@ -144,6 +145,7 @@ public class S26USpoofer implements IXposedHookLoadPackage {
         set(Build.class, "TAGS", "ro.build.tags");
         set(Build.class, "TYPE", "ro.build.type");
         set(Build.class, "SOC_MANUFACTURER", "ro.soc.manufacturer");
+        set(Build.class, "SOC_MODEL", "ro.soc.model");
         set(Build.class, "HARDWARE", "ro.hardware");
         set(Build.class, "BOOTLOADER", "ro.bootloader");
         set(Build.class, "USER", "ro.build.user");
