@@ -84,7 +84,7 @@ jobs:
             exit 1
           fi
 
-          # Keep workflows owned by this repository, including the YouTube output guard.
+          # Keep workflows owned by this repository.
           while IFS= read -r -d '' workflow_file; do
             if git cat-file -e "$base_sha:$workflow_file" 2>/dev/null; then
               git checkout "$base_sha" -- "$workflow_file"
@@ -99,5 +99,5 @@ jobs:
             exit 0
           fi
 
-          git commit -m "chore: sync j-hc upstream ($UPSTREAM_REF) [skip ci]"
-          git push origin HEAD:refs/heads/main
+          git commit -m "chore: sync andreidevs upstream ($UPSTREAM_REF) [skip ci]"
+          git push origin HEAD:refs/heads/master
