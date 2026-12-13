@@ -6,7 +6,7 @@ on:
       upstream_ref:
         description: "Upstream branch, tag, or ref to merge; short names prefer branches over tags"
         required: false
-        default: "main"
+        default: "master"
         type: string
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
       - name: Checkout target repository
         uses: actions/checkout@v7
         with:
-          ref: main
+          ref: master
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
