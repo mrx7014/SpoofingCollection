@@ -33,6 +33,14 @@ jobs:
           UPSTREAM_REF: ${{ inputs.upstream_ref }}
         run: |
           set -euo pipefail
+
+          # Files that must always keep this repository's version.
+          PROTECTED_FILES=(
+            ".github/workflows/sync-upstream.yml"
+            ".github/workflows/build.yml"
+            "README.md"
+          )
+
           if [[ -z "$UPSTREAM_REF" ]] || ! git check-ref-format --allow-onelevel "$UPSTREAM_REF"; then
             echo "::error::Invalid upstream_ref: $UPSTREAM_REF"
             exit 1
@@ -84,7 +92,7 @@ jobs:
             exit 1
           fi
 
-          # Keep workflows owned by this repository.
+          # Keep all other workflows owned by this repository.
           while IFS= read -r -d '' workflow_file; do
             if git cat-file -e "$base_sha:$workflow_file" 2>/dev/null; then
               git checkout "$base_sha" -- "$workflow_file"
@@ -92,6 +100,15 @@ jobs:
               git rm -f -- "$workflow_file" || true
             fi
           done < <(git diff --name-only -z "$base_sha" -- .github/workflows)
+
+          # Restore protected files to this repository's version.
+          for protected in "${PROTECTED_FILES[@]}"; do
+            if git cat-file -e "$base_sha:$protected" 2>/dev/null; then
+              git checkout "$base_sha" -- "$protected"
+            else
+              git rm -f --ignore-unmatch -- "$protected" >/dev/null 2>&1 || true
+            fi
+          done
 
           git add -A
           if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
