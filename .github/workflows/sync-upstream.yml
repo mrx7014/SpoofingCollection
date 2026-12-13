@@ -1,0 +1,103 @@
+name: Sync upstream builder
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: "Upstream branch, tag, or ref to merge; short names prefer branches over tags"
+        required: false
+        default: "main"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Merge andreidevs upstream
+        shell: bash
+        env:
+          UPSTREAM_REF: ${{ inputs.upstream_ref }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$UPSTREAM_REF" ]] || ! git check-ref-format --allow-onelevel "$UPSTREAM_REF"; then
+            echo "::error::Invalid upstream_ref: $UPSTREAM_REF"
+            exit 1
+          fi
+
+          base_sha="$(git rev-parse HEAD)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/andreidevs/SpoofingCollection.git
+          if [[ "$UPSTREAM_REF" == refs/heads/* || "$UPSTREAM_REF" == refs/tags/* ]]; then
+            upstream_refspec="$UPSTREAM_REF"
+          elif git ls-remote --exit-code --heads upstream "refs/heads/$UPSTREAM_REF" >/dev/null 2>&1; then
+            upstream_refspec="refs/heads/$UPSTREAM_REF"
+          else
+            upstream_refspec="$UPSTREAM_REF"
+          fi
+          echo "Fetching upstream ref: $upstream_refspec"
+          git fetch --no-tags upstream "$upstream_refspec"
+          upstream_sha="$(git rev-parse FETCH_HEAD)"
+
+          if git merge-base --is-ancestor "$upstream_sha" "$base_sha"; then
+            echo "Upstream is already synchronized at $upstream_sha."
+            exit 0
+          fi
+
+          if git merge-base "$base_sha" "$upstream_sha" >/dev/null; then
+            git merge --no-ff --no-commit -X theirs "$upstream_sha" || true
+          else
+            git merge --allow-unrelated-histories --no-ff --no-commit -X theirs "$upstream_sha" || true
+          fi
+          if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+            echo "::error::Git could not start the upstream merge."
+            exit 1
+          fi
+
+          # Resolve remaining modify/delete conflicts in favor of upstream.
+          if [[ -n "$(git diff --name-only --diff-filter=U)" ]]; then
+            while IFS= read -r -d '' conflicted; do
+              if git cat-file -e "$upstream_sha:$conflicted" 2>/dev/null; then
+                git checkout "$upstream_sha" -- "$conflicted"
+                git add -- "$conflicted"
+              else
+                git rm -f -- "$conflicted"
+              fi
+            done < <(git diff --name-only -z --diff-filter=U)
+          fi
+          if [[ -n "$(git diff --name-only --diff-filter=U)" ]]; then
+            echo "::error::Unresolved conflicts remain after preferring upstream."
+            exit 1
+          fi
+
+          # Keep workflows owned by this repository, including the YouTube output guard.
+          while IFS= read -r -d '' workflow_file; do
+            if git cat-file -e "$base_sha:$workflow_file" 2>/dev/null; then
+              git checkout "$base_sha" -- "$workflow_file"
+            else
+              git rm -f -- "$workflow_file" || true
+            fi
+          done < <(git diff --name-only -z "$base_sha" -- .github/workflows)
+
+          git add -A
+          if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+            echo "No upstream changes to commit."
+            exit 0
+          fi
+
+          git commit -m "chore: sync j-hc upstream ($UPSTREAM_REF) [skip ci]"
+          git push origin HEAD:refs/heads/main
