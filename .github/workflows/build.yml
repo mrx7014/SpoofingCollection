@@ -2,6 +2,21 @@ name: Build LSPosed & Modules
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. v1.2.0). If empty, falls back to module.prop or the run number'
+        required: false
+        type: string
+      release:
+        description: 'Publish a GitHub Release after the build'
+        required: true
+        type: boolean
+        default: true
+      prerelease:
+        description: 'Mark the release as a pre-release'
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   generated:
@@ -43,12 +58,16 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x "${{ matrix.device_dir }}/LSPosed/gradlew"
 
-      # Version from module.prop's version= if present, else run number
+      # Priority: manually entered version > module.prop version= > run number
       - name: Resolve version
         id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           PROP_FILE="${{ matrix.device_dir }}/Module/module.prop"
-          if [ -f "$PROP_FILE" ] && grep -q '^version=' "$PROP_FILE"; then
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
+          elif [ -f "$PROP_FILE" ] && grep -q '^version=' "$PROP_FILE"; then
             VERSION=$(grep '^version=' "$PROP_FILE" | cut -d'=' -f2 | tr -d '[:space:]')
           else
             VERSION="v0.0.${{ github.run_number }}"
@@ -92,17 +111,41 @@ jobs:
           if-no-files-found: error
 
   release:
-    name: GitHub Release (tags v*)
+    name: GitHub Release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: ${{ inputs.release }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - name: Require a version for the release
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -z "$INPUT_VERSION" ]; then
+            echo "::error::A version is required to create a release (e.g. v1.2.0)"
+            exit 1
+          fi
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+
+      - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $VERSION already exists, choose a different version"
+            exit 1
+          fi
+          FLAGS=""
+          [ "$PRERELEASE" = "true" ] && FLAGS="--prerelease"
+          gh release create "$VERSION" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$VERSION" \
+            --generate-notes $FLAGS
