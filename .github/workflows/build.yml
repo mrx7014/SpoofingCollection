@@ -98,6 +98,16 @@ jobs:
           path: ${{ matrix.device_dir }}-${{ steps.version.outputs.version }}.apk
           if-no-files-found: error
 
+      - name: Add Telegram redirect to customize.sh
+        run: |
+          FILE="${{ matrix.device_dir }}/Module/customize.sh"
+          cat >> "$FILE" << 'EOF'
+
+          # Open Telegram channel
+          ui_print "- Join our channel: https://t.me/mrxlabx"
+          am start -a android.intent.action.VIEW -d "https://t.me/mrxlabx" >/dev/null 2>&1
+          EOF
+
       - name: Build Magisk zip
         run: |
           ZIP="$PWD/${{ matrix.device_dir }}-Magisk-${{ steps.version.outputs.version }}.zip"
