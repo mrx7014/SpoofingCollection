@@ -1,0 +1,56 @@
+name: Remove Docker files (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # restructure.py runs after every upstream sync, so it keeps these files deleted
+      - name: Update tools/restructure.py
+        run: |
+          python3 - << 'PY'
+          import pathlib, re
+
+          path = pathlib.Path("tools/restructure.py")
+          text = path.read_text()
+          text = re.sub(r'(?m)^patch\("tools/redroid.*\n', '', text)
+          text = re.sub(r'(?m)^for script in .*:$', 'for script in ("tools/generate.py",):', text)
+
+          if "# Docker files" not in text:
+              cleanup = (
+                  '# Docker files are not used here; delete them if an upstream sync brings them back\n'
+                  'for name in ("docker-compose.redroid.yml", "docker-compose.web.yml", "web",\n'
+                  '             "tools/redroid", "tools/redroid.sh"):\n'
+                  '    target = ROOT / name\n'
+                  '    if target.is_dir():\n'
+                  '        shutil.rmtree(target)\n'
+                  '    else:\n'
+                  '        target.unlink(missing_ok=True)\n\n'
+              )
+              text = text.replace('for script in (', cleanup + 'for script in (', 1)
+          path.write_text(text)
+          PY
+
+      - name: Delete the files and check
+        run: |
+          python3 tools/restructure.py
+          python3 tools/test_tools.py
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':!.github'
+          if git diff --cached --quiet; then
+            echo "Nothing to change"
+          else
+            git commit -m "Remove Docker (Redroid) files"
+            git push
+          fi
