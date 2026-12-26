@@ -14,29 +14,29 @@ Each sub-project targets a specific device profile and ships two components:
 <!-- devices:start -->
 | Folder | Target Device | Package |
 |---|---|---|
-| `S26Ultra-Spoofer` | Samsung Galaxy S26 Ultra | `com.mrx7014.s26uspoofer` |
-| `OnePlus15-Spoofer` | OnePlus 15 | `com.mrx7014.oplus15spoofer` |
-| `TabS10Ultra-Spoofer` | Samsung Galaxy Tab S10 Ultra | `com.mrx7014.tabs10uspoofer` |
-| `Pixel10ProXL-Spoofer` | Google Pixel 10 Pro XL | `com.mrx7014.p10xlspoofer` |
-| `PixelTablet-Spoofer` | Google Pixel Tablet | `com.mrx7014.gpxtabletspoofer` |
-| `Xiaomi17ProMax-Spoofer` | Xiaomi 17 Pro Max | `com.mrx7014.x17pmspoofer` |
-| `Nothing4aPro-Spoofer` | Nothing 4a Pro | `com.mrx7014.n4apspoofer` |
-| `Xiaomi15-Spoofer` | Xiaomi 15 | `com.mrx7014.x15spoofer` |
-| `Xiaomi15Ultra-Spoofer` | Xiaomi 15 Ultra | `com.mrx7014.x15uspoofer` |
-| `Xiaomi15T-Spoofer` | Xiaomi 15T | `com.mrx7014.x15tspoofer` |
-| `Xiaomi15TPro-Spoofer` | Xiaomi 15T Pro | `com.mrx7014.x15tpspoofer` |
-| `Xiaomi17-Spoofer` | Xiaomi 17 | `com.mrx7014.x17spoofer` |
-| `Xiaomi17Ultra-Spoofer` | Xiaomi 17 Ultra | `com.mrx7014.x17uspoofer` |
-| `Xiaomi17T-Spoofer` | Xiaomi 17T | `com.mrx7014.x17tspoofer` |
-| `Xiaomi17TPro-Spoofer` | Xiaomi 17T Pro | `com.mrx7014.x17tpspoofer` |
-| `Xiaomi18Pro-Spoofer` | Xiaomi 18 Pro | `com.mrx7014.x18pspoofer` |
-| `Xiaomi18ProMax-Spoofer` | Xiaomi 18 Pro Max | `com.mrx7014.x18pmspoofer` |
-| `PocoF9Pro-Spoofer` | POCO F9 Pro | `com.mrx7014.pf9pspoofer` |
-| `PocoF9Ultra-Spoofer` | POCO F9 Ultra | `com.mrx7014.pf9uspoofer` |
-| `Leitzphone-Spoofer` | Leica Leitzphone powered by Xiaomi | `com.mrx7014.leitzspoofer` |
-| `Pixel11Pro-Spoofer` | Pixel 11 Pro | `com.mrx7014.p11pspoofer` |
-| `Pixel11ProXL-Spoofer` | Pixel 11 Pro XL | `com.mrx7014.p11xlspoofer` |
-| `Pixel11ProFold-Spoofer` | Pixel 11 Pro Fold | `com.mrx7014.p11fspoofer` |
+| [`S26Ultra-Spoofer`](devices/S26Ultra-Spoofer) | Samsung Galaxy S26 Ultra | `com.mrx7014.s26uspoofer` |
+| [`OnePlus15-Spoofer`](devices/OnePlus15-Spoofer) | OnePlus 15 | `com.mrx7014.oplus15spoofer` |
+| [`TabS10Ultra-Spoofer`](devices/TabS10Ultra-Spoofer) | Samsung Galaxy Tab S10 Ultra | `com.mrx7014.tabs10uspoofer` |
+| [`Pixel10ProXL-Spoofer`](devices/Pixel10ProXL-Spoofer) | Google Pixel 10 Pro XL | `com.mrx7014.p10xlspoofer` |
+| [`PixelTablet-Spoofer`](devices/PixelTablet-Spoofer) | Google Pixel Tablet | `com.mrx7014.gpxtabletspoofer` |
+| [`Xiaomi17ProMax-Spoofer`](devices/Xiaomi17ProMax-Spoofer) | Xiaomi 17 Pro Max | `com.mrx7014.x17pmspoofer` |
+| [`Nothing4aPro-Spoofer`](devices/Nothing4aPro-Spoofer) | Nothing 4a Pro | `com.mrx7014.n4apspoofer` |
+| [`Xiaomi15-Spoofer`](devices/Xiaomi15-Spoofer) | Xiaomi 15 | `com.mrx7014.x15spoofer` |
+| [`Xiaomi15Ultra-Spoofer`](devices/Xiaomi15Ultra-Spoofer) | Xiaomi 15 Ultra | `com.mrx7014.x15uspoofer` |
+| [`Xiaomi15T-Spoofer`](devices/Xiaomi15T-Spoofer) | Xiaomi 15T | `com.mrx7014.x15tspoofer` |
+| [`Xiaomi15TPro-Spoofer`](devices/Xiaomi15TPro-Spoofer) | Xiaomi 15T Pro | `com.mrx7014.x15tpspoofer` |
+| [`Xiaomi17-Spoofer`](devices/Xiaomi17-Spoofer) | Xiaomi 17 | `com.mrx7014.x17spoofer` |
+| [`Xiaomi17Ultra-Spoofer`](devices/Xiaomi17Ultra-Spoofer) | Xiaomi 17 Ultra | `com.mrx7014.x17uspoofer` |
+| [`Xiaomi17T-Spoofer`](devices/Xiaomi17T-Spoofer) | Xiaomi 17T | `com.mrx7014.x17tspoofer` |
+| [`Xiaomi17TPro-Spoofer`](devices/Xiaomi17TPro-Spoofer) | Xiaomi 17T Pro | `com.mrx7014.x17tpspoofer` |
+| [`Xiaomi18Pro-Spoofer`](devices/Xiaomi18Pro-Spoofer) | Xiaomi 18 Pro | `com.mrx7014.x18pspoofer` |
+| [`Xiaomi18ProMax-Spoofer`](devices/Xiaomi18ProMax-Spoofer) | Xiaomi 18 Pro Max | `com.mrx7014.x18pmspoofer` |
+| [`PocoF9Pro-Spoofer`](devices/PocoF9Pro-Spoofer) | POCO F9 Pro | `com.mrx7014.pf9pspoofer` |
+| [`PocoF9Ultra-Spoofer`](devices/PocoF9Ultra-Spoofer) | POCO F9 Ultra | `com.mrx7014.pf9uspoofer` |
+| [`Leitzphone-Spoofer`](devices/Leitzphone-Spoofer) | Leica Leitzphone powered by Xiaomi | `com.mrx7014.leitzspoofer` |
+| [`Pixel11Pro-Spoofer`](devices/Pixel11Pro-Spoofer) | Pixel 11 Pro | `com.mrx7014.p11pspoofer` |
+| [`Pixel11ProXL-Spoofer`](devices/Pixel11ProXL-Spoofer) | Pixel 11 Pro XL | `com.mrx7014.p11xlspoofer` |
+| [`Pixel11ProFold-Spoofer`](devices/Pixel11ProFold-Spoofer) | Pixel 11 Pro Fold | `com.mrx7014.p11fspoofer` |
 <!-- devices:end -->
 
 ## Repository Structure
@@ -44,7 +44,7 @@ Each sub-project targets a specific device profile and ships two components:
 Each device folder follows the same layout:
 
 ```
-<Device>-Spoofer/
+devices/<Device>-Spoofer/
 ├── Module/                          # Magisk module
 │   ├── META-INF/com/google/android/
 │   │   ├── update-binary

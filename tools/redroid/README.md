@@ -29,7 +29,7 @@ adb connect <server>:5556   # second, etc.
 python3 tools/redroid/generate_compose.py --port-start 5600 --image my-redroid-magisk:latest
 ```
 
-Each service mounts `<Device>-Spoofer/Module` into `/data/adb/modules/<short>`.
+Each service mounts `devices/<Device>-Spoofer/Module` into `/data/adb/modules/<short>`.
 
 ## Notes
 

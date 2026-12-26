@@ -11,7 +11,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Leitzphone-Spoofer/Module:/data/adb/modules/leitzphone:ro
+      - ./devices/Leitzphone-Spoofer/Module:/data/adb/modules/leitzphone:ro
     ports:
       - "5555:5555"
     environment:
@@ -27,7 +27,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Nothing4aPro-Spoofer/Module:/data/adb/modules/nothing4apro:ro
+      - ./devices/Nothing4aPro-Spoofer/Module:/data/adb/modules/nothing4apro:ro
     ports:
       - "5556:5555"
     environment:
@@ -43,7 +43,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./OnePlus15-Spoofer/Module:/data/adb/modules/oneplus15:ro
+      - ./devices/OnePlus15-Spoofer/Module:/data/adb/modules/oneplus15:ro
     ports:
       - "5557:5555"
     environment:
@@ -59,7 +59,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Pixel10ProXL-Spoofer/Module:/data/adb/modules/pixel10proxl:ro
+      - ./devices/Pixel10ProXL-Spoofer/Module:/data/adb/modules/pixel10proxl:ro
     ports:
       - "5558:5555"
     environment:
@@ -75,7 +75,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Pixel11Pro-Spoofer/Module:/data/adb/modules/pixel11pro:ro
+      - ./devices/Pixel11Pro-Spoofer/Module:/data/adb/modules/pixel11pro:ro
     ports:
       - "5559:5555"
     environment:
@@ -91,7 +91,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Pixel11ProFold-Spoofer/Module:/data/adb/modules/pixel11profold:ro
+      - ./devices/Pixel11ProFold-Spoofer/Module:/data/adb/modules/pixel11profold:ro
     ports:
       - "5560:5555"
     environment:
@@ -107,7 +107,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Pixel11ProXL-Spoofer/Module:/data/adb/modules/pixel11proxl:ro
+      - ./devices/Pixel11ProXL-Spoofer/Module:/data/adb/modules/pixel11proxl:ro
     ports:
       - "5561:5555"
     environment:
@@ -123,7 +123,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./PixelTablet-Spoofer/Module:/data/adb/modules/pixeltablet:ro
+      - ./devices/PixelTablet-Spoofer/Module:/data/adb/modules/pixeltablet:ro
     ports:
       - "5562:5555"
     environment:
@@ -139,7 +139,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./PocoF9Pro-Spoofer/Module:/data/adb/modules/pocof9pro:ro
+      - ./devices/PocoF9Pro-Spoofer/Module:/data/adb/modules/pocof9pro:ro
     ports:
       - "5563:5555"
     environment:
@@ -155,7 +155,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./PocoF9Ultra-Spoofer/Module:/data/adb/modules/pocof9ultra:ro
+      - ./devices/PocoF9Ultra-Spoofer/Module:/data/adb/modules/pocof9ultra:ro
     ports:
       - "5564:5555"
     environment:
@@ -171,7 +171,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./S26Ultra-Spoofer/Module:/data/adb/modules/s26ultra:ro
+      - ./devices/S26Ultra-Spoofer/Module:/data/adb/modules/s26ultra:ro
     ports:
       - "5565:5555"
     environment:
@@ -187,7 +187,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./TabS10Ultra-Spoofer/Module:/data/adb/modules/tabs10ultra:ro
+      - ./devices/TabS10Ultra-Spoofer/Module:/data/adb/modules/tabs10ultra:ro
     ports:
       - "5566:5555"
     environment:
@@ -203,7 +203,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Xiaomi15-Spoofer/Module:/data/adb/modules/xiaomi15:ro
+      - ./devices/Xiaomi15-Spoofer/Module:/data/adb/modules/xiaomi15:ro
     ports:
       - "5567:5555"
     environment:
@@ -219,7 +219,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Xiaomi15T-Spoofer/Module:/data/adb/modules/xiaomi15t:ro
+      - ./devices/Xiaomi15T-Spoofer/Module:/data/adb/modules/xiaomi15t:ro
     ports:
       - "5568:5555"
     environment:
@@ -235,7 +235,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Xiaomi15TPro-Spoofer/Module:/data/adb/modules/xiaomi15tpro:ro
+      - ./devices/Xiaomi15TPro-Spoofer/Module:/data/adb/modules/xiaomi15tpro:ro
     ports:
       - "5569:5555"
     environment:
@@ -251,7 +251,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Xiaomi15Ultra-Spoofer/Module:/data/adb/modules/xiaomi15ultra:ro
+      - ./devices/Xiaomi15Ultra-Spoofer/Module:/data/adb/modules/xiaomi15ultra:ro
     ports:
       - "5570:5555"
     environment:
@@ -267,7 +267,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Xiaomi17-Spoofer/Module:/data/adb/modules/xiaomi17:ro
+      - ./devices/Xiaomi17-Spoofer/Module:/data/adb/modules/xiaomi17:ro
     ports:
       - "5571:5555"
     environment:
@@ -283,7 +283,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Xiaomi17ProMax-Spoofer/Module:/data/adb/modules/xiaomi17promax:ro
+      - ./devices/Xiaomi17ProMax-Spoofer/Module:/data/adb/modules/xiaomi17promax:ro
     ports:
       - "5572:5555"
     environment:
@@ -299,7 +299,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Xiaomi17T-Spoofer/Module:/data/adb/modules/xiaomi17t:ro
+      - ./devices/Xiaomi17T-Spoofer/Module:/data/adb/modules/xiaomi17t:ro
     ports:
       - "5573:5555"
     environment:
@@ -315,7 +315,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Xiaomi17TPro-Spoofer/Module:/data/adb/modules/xiaomi17tpro:ro
+      - ./devices/Xiaomi17TPro-Spoofer/Module:/data/adb/modules/xiaomi17tpro:ro
     ports:
       - "5574:5555"
     environment:
@@ -331,7 +331,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Xiaomi17Ultra-Spoofer/Module:/data/adb/modules/xiaomi17ultra:ro
+      - ./devices/Xiaomi17Ultra-Spoofer/Module:/data/adb/modules/xiaomi17ultra:ro
     ports:
       - "5575:5555"
     environment:
@@ -347,7 +347,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Xiaomi18Pro-Spoofer/Module:/data/adb/modules/xiaomi18pro:ro
+      - ./devices/Xiaomi18Pro-Spoofer/Module:/data/adb/modules/xiaomi18pro:ro
     ports:
       - "5576:5555"
     environment:
@@ -363,7 +363,7 @@ services:
       - androidboot.redroid_height=2400
       - androidboot.redroid_dpi=420
     volumes:
-      - ./Xiaomi18ProMax-Spoofer/Module:/data/adb/modules/xiaomi18promax:ro
+      - ./devices/Xiaomi18ProMax-Spoofer/Module:/data/adb/modules/xiaomi18promax:ro
     ports:
       - "5577:5555"
     environment:

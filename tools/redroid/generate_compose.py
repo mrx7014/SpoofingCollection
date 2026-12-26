@@ -29,7 +29,7 @@ def main():
     port = args.port_start
     for name, info in sorted(data.items()):
         short = name.replace("-Spoofer", "").lower()
-        module_dir = name
+        module_dir = f"devices/{name}"
         lines += [
             f"  {short}:",
             f"    image: {args.image}",

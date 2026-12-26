@@ -12,7 +12,7 @@ PORT=${REDROID_PORT:-5555}
 NAME=redroid-spoofer
 cd "$(dirname "$0")/.."
 
-[ -d "$DEV/LSPosed" ] || { echo "no such device folder: $DEV" >&2; exit 1; }
+[ -d "devices/$DEV/LSPosed" ] || { echo "no such device folder: $DEV" >&2; exit 1; }
 PKG=com.mrx7014.$(python3 -c "import json,sys; print(json.load(open('devices.json'))[sys.argv[1]]['package'])" "$DEV")
 
 # Redroid needs binder from the host kernel; Docker Desktop's LinuxKit kernel has none.
@@ -23,10 +23,10 @@ docker run --rm --privileged alpine grep -q binder /proc/filesystems || {
   echo "docker host kernel has no binder: run on Linux (modprobe binder_linux) or a VM with it" >&2; exit 1; }
 
 if [ -z "$APK" ]; then
-  APK=$(find "$DEV/LSPosed/app/build/outputs/apk/release" -name '*.apk' 2>/dev/null | head -n1)
+  APK=$(find "devices/$DEV/LSPosed/app/build/outputs/apk/release" -name '*.apk' 2>/dev/null | head -n1)
   if [ -z "$APK" ]; then
-    (cd "$DEV/LSPosed" && chmod +x gradlew && ./gradlew assembleRelease)
-    APK=$(find "$DEV/LSPosed/app/build/outputs/apk/release" -name '*.apk' | head -n1)
+    (cd "devices/$DEV/LSPosed" && chmod +x gradlew && ./gradlew assembleRelease)
+    APK=$(find "devices/$DEV/LSPosed/app/build/outputs/apk/release" -name '*.apk' | head -n1)
   fi
 fi
 

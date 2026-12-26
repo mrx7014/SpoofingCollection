@@ -683,7 +683,7 @@ def expand(props):
     p.setdefault("ro.system.manufacturer", p["ro.product.manufacturer"])
     return dict(sorted(p.items()))
 
-TEMPLATE_HEADER = (ROOT / "S26Ultra-Spoofer/LSPosed/app/src/main/java/com/mrx7014/s26uspoofer/S26USpoofer.java").read_text()
+TEMPLATE_HEADER = (ROOT / "devices/S26Ultra-Spoofer/LSPosed/app/src/main/java/com/mrx7014/s26uspoofer/S26USpoofer.java").read_text()
 TEMPLATE_HEADER = TEMPLATE_HEADER[:TEMPLATE_HEADER.index("package ")]  # GPL license header
 
 QCOM_PLATFORMS = {"sun", "canoe", "pineapple", "kalama", "taro", "lahaina", "kona", "volcano", "crow", "parrot", "cliffs", "art"}
@@ -764,7 +764,7 @@ def device_name(d, props):
 def q(s): return json.dumps(s, ensure_ascii=False)  # JSON string escapes are valid Java
 
 def scaffold(dev, d):
-    shutil.copytree(ROOT / TEMPLATE, dev, ignore=shutil.ignore_patterns("build", ".gradle", "local.properties"))
+    shutil.copytree(ROOT / "devices" / TEMPLATE, dev, ignore=shutil.ignore_patterns("build", ".gradle", "local.properties"))
     shutil.rmtree(next((dev / "LSPosed/app/src/main/java/com/mrx7014").iterdir()))
     old = json.loads((ROOT / "devices.json").read_text())[TEMPLATE]["title"]
     sh = dev / "Module/customize.sh"
@@ -778,7 +778,7 @@ def sub(path, pattern, repl):
 def main():
     data = json.loads((ROOT / "devices.json").read_text())
     for folder, d in data.items():
-        dev, pkg, cls = ROOT / folder, d["package"], d["class"]
+        dev, pkg, cls = ROOT / "devices" / folder, d["package"], d["class"]
         if not dev.exists(): scaffold(dev, d)
         props = derive(d, expand(d["props"]))
         versions = d.get("versions") or {}
@@ -818,7 +818,7 @@ def main():
 
     readme = ROOT / "README.md"
     table = "| Folder | Target Device | Package |\n|---|---|---|\n" + "".join(
-        f"| `{f}` | {d['title']} | `com.mrx7014.{d['package']}` |\n" for f, d in data.items())
+        f"| [`{f}`](devices/{f}) | {d['title']} | `com.mrx7014.{d['package']}` |\n" for f, d in data.items())
     sub(readme, r"(?s)<!-- devices:start -->.*<!-- devices:end -->", f"<!-- devices:start -->\n{table}<!-- devices:end -->")
 
 if __name__ == "__main__":
