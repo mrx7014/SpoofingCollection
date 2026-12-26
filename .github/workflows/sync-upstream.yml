@@ -110,6 +110,9 @@ jobs:
             fi
           done
 
+          # Upstream keeps device folders in the root: move new ones into devices/ and re-apply paths
+          python3 tools/restructure.py
+
           git add -A
           if ! git rev-parse -q --verify MERGE_HEAD >/dev/null; then
             echo "No upstream changes to commit."
