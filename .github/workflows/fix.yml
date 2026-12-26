@@ -1,0 +1,52 @@
+name: Fix Telegram links (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Replace the Telegram block in every customize.sh
+        run: |
+          python3 - << 'PY'
+          import pathlib, re
+
+          BLOCK = (
+              '# Open Telegram channel\n'
+              'ui_print "- Join our channel: https://t.me/mrxlabx"\n'
+              'sleep 1\n'
+              'am start -a android.intent.action.VIEW -d "https://t.me/mrxlabx" >/dev/null 2>&1\n'
+          )
+          OLD = [
+              r'^ui_print "Don\'t forget to join MRX\'s Space!"\n',
+              r'^sleep \d+\n(?=am start [^\n]*t\.me/mrx)',
+              r'^am start [^\n]*t\.me/(?:mrxsspace|mrxlabx)[^\n]*\n',
+              r'^# Open Telegram channel\n',
+              r'^ui_print "- Join our channel: [^\n]*\n',
+          ]
+
+          for path in sorted(pathlib.Path('.').glob('*/Module/customize.sh')):
+              text = path.read_text().replace('\r\n', '\n').rstrip('\n') + '\n'
+              for pattern in OLD:
+                  text = re.sub(pattern, '', text, flags=re.M)
+              path.write_text(text.rstrip('\n') + '\n\n' + BLOCK)
+              print('updated', path)
+          PY
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '*/Module/customize.sh'
+          if git diff --cached --quiet; then
+            echo "Nothing to change"
+          else
+            git commit -m "Update Telegram channel in all modules"
+            git push
+          fi
