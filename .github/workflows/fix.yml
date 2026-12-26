@@ -1,0 +1,60 @@
+name: Restructure repo (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  restructure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The script stays in the repo: sync-upstream.yml runs it again after each merge
+      - name: Create tools/restructure.py
+        run: |
+          cat > tools/restructure.py << 'PY'
+          #!/usr/bin/env python3
+          """Move every *-Spoofer folder into devices/ and fix the paths. Safe to run more than once."""
+          import pathlib, re, shutil, subprocess, sys
+
+          ROOT = pathlib.Path(__file__).resolve().parent.parent
+          DEVICES = ROOT / "devices"
+          DEVICES.mkdir(exist_ok=True)
+
+          for folder in sorted(ROOT.glob("*-Spoofer")):
+              shutil.copytree(folder, DEVICES / folder.name, dirs_exist_ok=True)
+              shutil.rmtree(folder)
+              print("moved", folder.name)
+
+          def patch(name, pattern, repl):
+              path = ROOT / name
+              path.write_text(re.sub(pattern, repl, path.read_text()))
+
+          patch("tools/generate.py", r"ROOT / TEMPLATE\b", 'ROOT / "devices" / TEMPLATE')
+          patch("tools/generate.py", r"ROOT / folder\b", 'ROOT / "devices" / folder')
+          patch("tools/generate.py", r'ROOT / "S26Ultra-Spoofer/', 'ROOT / "devices/S26Ultra-Spoofer/')
+          patch("tools/generate.py", r'f"\| `\{f\}` \|', 'f"| [`{f}`](devices/{f}) |')
+          patch("tools/redroid.sh", r'(?<!devices/)\$DEV/LSPosed', 'devices/$DEV/LSPosed')
+          patch("tools/redroid/generate_compose.py", r"module_dir = name\b", 'module_dir = f"devices/{name}"')
+          patch("tools/redroid/README.md", r"(?<!devices/)<Device>-Spoofer/Module", "devices/<Device>-Spoofer/Module")
+          patch("README.md", r"(?m)^<Device>-Spoofer/$", "devices/<Device>-Spoofer/")
+
+          for script in ("tools/generate.py", "tools/redroid/generate_compose.py"):
+              subprocess.run([sys.executable, str(ROOT / script)], check=True)
+          PY
+
+      - name: Move folders and check the result
+        run: |
+          python3 tools/restructure.py
+          python3 tools/test_tools.py
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- . ':!.github'
+          git commit -m "Move device folders into devices/"
+          git push
