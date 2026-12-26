@@ -74,6 +74,26 @@ jobs:
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
+      # Stamps the entered version into the Magisk zip and the LSPosed APK (build-time only, nothing is committed)
+      - name: Apply version
+        if: ${{ inputs.version != '' }}
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$INPUT_VERSION" =~ ^v?([0-9]+)\.([0-9]+)\.([0-9]+)(-[A-Za-z0-9.]+)?$ ]]; then
+            echo "::error::Version must look like v1.2.0 or v1.2.0-R"
+            exit 1
+          fi
+          CODE=$(( 10#${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#${BASH_REMATCH[3]} ))
+          NAME="${INPUT_VERSION#v}"
+          DIR="${{ matrix.device_dir }}"
+
+          sed -i -E "s/^ui_print \"v[0-9][^\"]*\"/ui_print \"v$NAME\"/" "$DIR/Module/customize.sh"
+          sed -i -E -e "s/^version=.*/version=v$NAME/" -e "s/^versionCode=.*/versionCode=$CODE/" "$DIR/Module/module.prop"
+          sed -i -E -e "s/(versionName )\"[^\"]*\"/\1\"$NAME\"/" -e "s/(versionCode )[0-9]+/\1$CODE/" "$DIR/LSPosed/app/build.gradle"
+
+          grep -qF "ui_print \"v$NAME\"" "$DIR/Module/customize.sh" || { echo "::error::No version line in customize.sh"; exit 1; }
+
       - name: Build LSPosed APK
         working-directory: ${{ matrix.device_dir }}/LSPosed
         run: ./gradlew assembleRelease --stacktrace
@@ -97,16 +117,6 @@ jobs:
           name: ${{ matrix.device_dir }}-${{ steps.version.outputs.version }}
           path: ${{ matrix.device_dir }}-${{ steps.version.outputs.version }}.apk
           if-no-files-found: error
-
-      - name: Add Telegram redirect to customize.sh
-        run: |
-          FILE="${{ matrix.device_dir }}/Module/customize.sh"
-          cat >> "$FILE" << 'EOF'
-
-          # Open Telegram channel
-          ui_print "- Join our channel: https://t.me/mrxlabx"
-          am start -a android.intent.action.VIEW -d "https://t.me/mrxlabx" >/dev/null 2>&1
-          EOF
 
       - name: Build Magisk zip
         run: |
